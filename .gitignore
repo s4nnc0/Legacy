@@ -1,0 +1,11 @@
+bin/
+obj/
+data/
+.local/
+.vs/
+.vscode/
+*.local.json
+*.log
+*.user
+*.suo
+*.bak

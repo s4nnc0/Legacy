@@ -1,0 +1,777 @@
+{
+  "version": 1,
+  "initialScene": "house",
+  "scenes": {
+    "house": {
+      "description": "Player House layout tier 4",
+      "key": "0x01000001",
+      "spawn": { "x": 500, "z": 700, "height": 0, "heading": 0 },
+      "sceneDataHeader": "04 03 02 01 00 00 00 00 00 00",
+      "sceneObjects": [
+        { "slot": 0, "templateId": 1, "orientation": 0, "x": 540, "y": 0, "z": 420 },
+        { "slot": 1, "templateId": 2, "orientation": 0, "x": 500, "y": 0, "z": 420 },
+        { "slot": 2, "templateId": 3, "orientation": 0, "x": 460, "y": 0, "z": 420 },
+        { "slot": 3, "templateId": 4, "orientation": 0, "x": 420, "y": 0, "z": 420 },
+        { "slot": 4, "templateId": 5, "orientation": 0, "x": 380, "y": 0, "z": 420 },
+        { "slot": 5, "templateId": 6, "orientation": 0, "x": 540, "y": 0, "z": 460 },
+        { "slot": 6, "templateId": 14, "orientation": 0, "x": 500, "y": 0, "z": 460 },
+        { "slot": 7, "templateId": 8, "orientation": 0, "x": 460, "y": 0, "z": 460 }
+      ],
+      "newCharacterFurniture": [
+        { "slot": 0, "templateId": 1, "orientation": 3, "x": 520, "y": 0, "z": 459 },
+        { "slot": 1, "templateId": 2, "orientation": 0, "x": 540, "y": 0, "z": 420 },
+        { "slot": 2, "templateId": 3, "orientation": 0, "x": 540, "y": 0, "z": 380 },
+        { "slot": 3, "templateId": 4, "orientation": 0, "x": 460, "y": 0, "z": 380 },
+        { "slot": 4, "templateId": 5, "orientation": 0, "x": 500, "y": 0, "z": 380 },
+        { "slot": 5, "templateId": 6, "orientation": 2, "x": 559, "y": 0, "z": 539 },
+        { "slot": 6, "templateId": 14, "orientation": 0, "x": 520, "y": 0, "z": 520 },
+        { "slot": 7, "templateId": 8, "orientation": 3, "x": 440, "y": 0, "z": 539 }
+      ]
+    },
+    "house-layout-v1": {
+      "description": "House layout tier 1",
+      "key": "0x01000002",
+      "spawn": { "x": 500, "z": 700, "height": 0, "heading": 0 },
+      "sceneDataHeader": "01 03 02 01 00 00 00 00 00 00"
+    },
+    "house-layout-v2": {
+      "description": "House layout tier 2",
+      "key": "0x01000003",
+      "spawn": { "x": 500, "z": 700, "height": 0, "heading": 0 },
+      "sceneDataHeader": "02 03 02 01 00 00 00 00 00 00"
+    },
+    "house-layout-v3": {
+      "description": "House layout tier 3",
+      "key": "0x01000004",
+      "spawn": { "x": 500, "z": 700, "height": 0, "heading": 0 },
+      "sceneDataHeader": "03 03 02 01 00 00 00 00 00 00"
+    },
+    "type3-scene": {
+      "description": "Type-3 family 1530 inherited from House tier 4",
+      "key": "0x03000001",
+      "spawn": { "x": 480, "z": 799, "height": 0, "heading": 0 },
+      "sceneDataHeader": "04 03 02 01 00 00 00 00 00 00",
+      "sceneObjects": []
+    },
+    "west-plaza": {
+      "description": "West Plaza",
+      "key": "0x00030202",
+      "spawn": { "x": 1770, "z": 1718, "height": 0, "heading": 78 },
+      "staticNpcScripts": [
+        2010000450, 2010000021, 2010000072, 2010000163,
+        2010000244, 2010000255, 2010000366
+      ],
+      "npcInteractions": [
+        { "target": "0x02000010", "script": 5730235 },
+        { "target": "0x0200002D", "clientTask": 69 }
+      ],
+      "interactionTargets": [
+        "0x02020000", "0x02020001", "0x02020002", "0x02020003",
+        "0x02020004", "0x02020005", "0x02020006", "0x02020007",
+        "0x02020008", "0x02020009"
+      ],
+      "actors": [
+      ]
+    },
+    "central-plaza": {
+      "description": "Central Plaza",
+      "key": "0x00030203",
+      "spawn": { "x": 3342, "z": 3821, "height": 0, "heading": 198 },
+      "staticNpcScripts": [
+        2010000030, 2010000081, 2010000172, 2010000263,
+        2010000314, 2010000375, 2010000426
+      ],
+      "npcInteractions": [
+        { "target": "0x02000011", "script": 5730236 }
+      ],
+      "interactionTargets": [
+        "0x02030000", "0x02030001", "0x02030002", "0x02030003",
+        "0x02030004", "0x02030005", "0x02030006", "0x02030007",
+        "0x02030008", "0x02030009"
+      ]
+    },
+    "east-plaza": {
+      "description": "East Plaza",
+      "key": "0x00030204",
+      "spawn": { "x": 1520, "z": 1697, "height": 0, "heading": 76 },
+      "staticNpcScripts": [
+        2010000140, 2010000091, 2010000282,
+        2010000323, 2010000384, 2010000395
+      ],
+      "interactionTargets": [
+        "0x02040000", "0x02040001", "0x02040002", "0x02040003",
+        "0x02040004", "0x02040005", "0x02040006", "0x02040007",
+        "0x02040008", "0x02040009"
+      ]
+    },
+    "west-tavern": {
+      "description": "West Tavern",
+      "key": "0x00030205",
+      "spawn": { "x": 527, "z": 214, "height": 0, "heading": 0 },
+      "staticNpcScripts": [520102],
+      "npcInteractions": [
+        { "target": "0x02000031", "script": 520104 },
+        { "target": "0x02000032", "script": 520106 },
+        { "target": "0x02000033", "script": 520108 },
+        { "target": "0x02000034", "script": 520110 },
+        { "target": "0x02000035", "script": 520112 }
+      ],
+      "interactionTargets": ["0x02050000", "0x02050001"]
+    },
+    "central-tavern": {
+      "description": "Central Tavern",
+      "key": "0x00030206",
+      "spawn": { "x": 527, "z": 214, "height": 0, "heading": 0 },
+      "staticNpcScripts": [520102],
+      "npcInteractions": [
+        { "target": "0x02000031", "script": 520104 },
+        { "target": "0x02000032", "script": 520106 },
+        { "target": "0x02000033", "script": 520108 },
+        { "target": "0x02000034", "script": 520110 },
+        { "target": "0x02000035", "script": 520112 }
+      ],
+      "interactionTargets": ["0x02060000", "0x02060001"]
+    },
+    "east-tavern": {
+      "description": "East Tavern",
+      "key": "0x00030207",
+      "spawn": { "x": 527, "z": 214, "height": 0, "heading": 0 },
+      "staticNpcScripts": [520102],
+      "npcInteractions": [
+        { "target": "0x02000031", "script": 520104 },
+        { "target": "0x02000032", "script": 520106 },
+        { "target": "0x02000033", "script": 520108 },
+        { "target": "0x02000034", "script": 520110 },
+        { "target": "0x02000035", "script": 520112 }
+      ],
+      "interactionTargets": ["0x02070000", "0x02070001"]
+    },
+    "market": {
+      "description": "Market",
+      "key": "0x00030208",
+      "spawn": { "x": 1554, "z": 1764, "height": 0, "heading": 0 },
+      "staticNpcScripts": [
+        2010000100, 2010000341, 2010000352, 2010000273,
+        2010000474, 520121, 2010000136, 2010000187
+      ],
+      "npcInteractions": [
+        { "target": "0x0200000D", "script": 5730233 },
+        { "target": "0x02000012", "script": 5730237 },
+        { "target": "0x02000022", "clientTask": 353 },
+        { "target": "0x0200001B", "clientTask": 321 },
+        { "target": "0x0200000B", "clientTask": 322 }
+      ],
+      "interactionTargets": [
+        "0x02080000", "0x02080001", "0x02080002",
+        "0x02080003", "0x02080004", "0x02080005"
+      ]
+    },
+    "courtyard": {
+      "description": "Courtyard",
+      "key": "0x00030209",
+      "spawn": { "x": 613, "z": 768, "height": 0, "heading": 11 },
+      "staticNpcScripts": [
+        2010000190, 2010000331, 2010000052, 2010000063,
+        2010000124, 2010000155, 2010000206, 2010000217
+      ],
+      "npcInteractions": [
+        { "target": "0x0200000C", "script": 5730232 },
+        { "target": "0x0200000F", "script": 5730234 },
+        { "target": "0x02000013", "script": 5730238 },
+        { "target": "0x02000014", "script": 5730241 },
+        { "target": "0x02000021", "script": 5730239 }
+      ],
+      "interactionTargets": [
+        "0x02090000", "0x02090001", "0x02090002", "0x02090003",
+        "0x02090004", "0x02090005", "0x02090006", "0x02090007",
+        "0x02090008", "0x02090009", "0x0209000A", "0x0209000B",
+        "0x0209000C", "0x0209000D", "0x0209000E", "0x0209000F",
+        "0x02090010", "0x02090011", "0x02090012"
+      ]
+    },
+    "office": {
+      "description": "Office",
+      "key": "0x0003020A",
+      "spawn": { "x": 145, "z": 170, "height": 0, "heading": 235 },
+      "staticNpcScripts": [
+        2010000010, 2010000041, 2010000222, 2010000233,
+        2010000294, 2010000305, 2010000406, 2010000447
+      ],
+      "interactionTargets": ["0x020A0000"]
+    },
+    "guild-room": {
+      "description": "Guild Room",
+      "key": "0x00030219",
+      "spawn": { "x": 146, "z": 166, "height": 0, "heading": 234 },
+      "staticNpcScripts": [2010000410],
+      "npcInteractions": [
+        { "target": "0x02000029", "clientTask": 438 }
+      ],
+      "interactionTargets": ["0x02190000"]
+    },
+    "briefing": {
+      "description": "Briefing",
+      "key": "0x0003020B",
+      "spawn": { "x": 145, "z": 167, "height": 0, "heading": 233 },
+      "staticNpcScripts": [
+        2010000480, 2010000541, 2010000552, 2010000563,
+        2010000574, 2010000585, 2010000596, 2010000607
+      ],
+      "interactionTargets": ["0x020B0000"]
+    },
+    "war-council": {
+      "description": "War Council",
+      "key": "0x0003020C",
+      "spawn": { "x": 147, "z": 170, "height": 0, "heading": 235 },
+      "staticNpcScripts": [
+        2010000610, 2010000621, 2010000632, 2010000643,
+        2010000654, 2010000665, 2010000676, 2010000687
+      ],
+      "interactionTargets": ["0x020C0000"]
+    },
+    "reincarnation": {
+      "description": "Reincarnation",
+      "key": "0x0003020D",
+      "spawn": { "x": 145, "z": 170, "height": 0, "heading": 236 },
+      "staticNpcScripts": [
+        2010000690, 2010000701, 2010000712, 2010000723,
+        2010000734, 2010000745, 2010000756, 2010000767
+      ],
+      "interactionTargets": ["0x020D0000"]
+    },
+    "battle-results": {
+      "description": "Battle Results controller; End returns to own House",
+      "key": "0x0003021D",
+      "kind": "native-battle-results",
+      "spawn": { "x": 0, "z": 0, "height": 0, "heading": 0 }
+    },
+    "showdown-briefing": {
+      "description": "Showdown Briefing",
+      "key": "0x0003020F",
+      "spawn": { "x": 146, "z": 171, "height": 0, "heading": 232 },
+      "interactionTargets": ["0x020F0000"]
+    },
+    "showdown-results": {
+      "description": "Showdown Battle Results",
+      "key": "0x00030210",
+      "spawn": { "x": 144, "z": 165, "height": 0, "heading": 234 },
+      "interactionTargets": ["0x02100000"]
+    },
+    "event": {
+      "description": "Event scene",
+      "key": "0x00030211",
+      "spawn": { "x": 146, "z": 164, "height": 0, "heading": 231 },
+      "interactionTargets": ["0x02110000"]
+    },
+    "browser-scene": {
+      "description": "Browser scene",
+      "key": "0x00030212",
+      "spawn": { "x": 145, "z": 169, "height": 0, "heading": 233 },
+      "interactionTargets": ["0x02120000"]
+    },
+    "beautician": {
+      "description": "Beautician",
+      "key": "0x00030213",
+      "spawn": { "x": 145, "z": 168, "height": 0, "heading": 235 },
+      "staticNpcScripts": [2010000460],
+      "interactionTargets": ["0x02130000"]
+    },
+    "unknown-zone": {
+      "description": "Client-labeled Unknown Zone",
+      "key": "0x00030214",
+      "spawn": { "x": 145, "z": 167, "height": 0, "heading": 234 },
+      "interactionTargets": ["0x02140000"]
+    },
+    "survival-briefing": {
+      "description": "Survival Match Briefing",
+      "key": "0x00030217",
+      "spawn": { "x": 146, "z": 167, "height": 0, "heading": 232 },
+      "interactionTargets": ["0x02170000"]
+    },
+    "survival-evaluation": {
+      "description": "Survival Match Evaluation",
+      "key": "0x00030218",
+      "spawn": { "x": 145, "z": 168, "height": 0, "heading": 231 },
+      "interactionTargets": ["0x02180000"]
+    },
+    "garden": {
+      "description": "House Garden",
+      "key": "0x04000001",
+      "spawn": { "x": 2000, "z": 2000, "height": 0, "heading": 0 }
+    },
+    "campaign-war-council": {
+      "description": "Campaign War Council controller; Cancel returns to the town it was entered from",
+      "key": "0x0003021B",
+      "kind": "native-battle-room",
+      "spawn": { "x": 0, "z": 0, "height": 0, "heading": 0 }
+    },
+    "first-battle-preparation": {
+      "description": "Task-573 native one-player QUEST room",
+      "key": "0x0003021A",
+      "kind": "quest-room",
+      "spawn": { "x": 0, "z": 0, "height": 0, "heading": 0 }
+    },
+    "wei-west-plaza": {
+      "description": "Wei West Plaza (scenario 3, force 1)",
+      "key": "0x00030102",
+      "spawn": { "x": 1527, "z": 1131, "height": 4, "heading": 1 },
+      "staticNpcScripts": [2010000450, 2010000021, 2010000072, 2010000163, 2010000244, 2010000255, 2010000366],
+      "npcInteractions": [
+        { "target": "0x02000010", "script": 5730235 },
+        { "target": "0x0200002D", "clientTask": 69 }
+      ],
+      "interactionTargets": ["0x01020000", "0x01020001", "0x01020002", "0x01020003", "0x01020004", "0x01020005", "0x01020006", "0x01020007", "0x01020008", "0x01020009"]
+    },
+    "wei-central-plaza": {
+      "description": "Wei Central Plaza (scenario 3, force 1)",
+      "key": "0x00030103",
+      "spawn": { "x": 2769, "z": 2915, "height": 0, "heading": 202 },
+      "staticNpcScripts": [2010000030, 2010000081, 2010000172, 2010000263, 2010000314, 2010000375, 2010000426],
+      "npcInteractions": [
+        { "target": "0x02000011", "script": 5730236 }
+      ],
+      "interactionTargets": ["0x01030000", "0x01030001", "0x01030002", "0x01030003", "0x01030004", "0x01030005", "0x01030006", "0x01030007", "0x01030008", "0x01030009"]
+    },
+    "wei-east-plaza": {
+      "description": "Wei East Plaza (scenario 3, force 1)",
+      "key": "0x00030104",
+      "spawn": { "x": 1762, "z": 1187, "height": 0, "heading": 73 },
+      "staticNpcScripts": [2010000140, 2010000091, 2010000282, 2010000323, 2010000384, 2010000395],
+      "interactionTargets": ["0x01040000", "0x01040001", "0x01040002", "0x01040003", "0x01040004", "0x01040005", "0x01040006", "0x01040007", "0x01040008", "0x01040009"]
+    },
+    "wei-west-tavern": {
+      "description": "Wei West Tavern (scenario 3, force 1)",
+      "key": "0x00030105",
+      "spawn": { "x": 526, "z": 211, "height": 0, "heading": 0 },
+      "staticNpcScripts": [520102],
+      "npcInteractions": [
+        { "target": "0x02000031", "script": 520104 },
+        { "target": "0x02000032", "script": 520106 },
+        { "target": "0x02000033", "script": 520108 },
+        { "target": "0x02000034", "script": 520110 },
+        { "target": "0x02000035", "script": 520112 }
+      ],
+      "interactionTargets": ["0x01050000", "0x01050001"]
+    },
+    "wei-central-tavern": {
+      "description": "Wei Central Tavern (scenario 3, force 1)",
+      "key": "0x00030106",
+      "spawn": { "x": 527, "z": 213, "height": 0, "heading": 0 },
+      "staticNpcScripts": [520102],
+      "npcInteractions": [
+        { "target": "0x02000031", "script": 520104 },
+        { "target": "0x02000032", "script": 520106 },
+        { "target": "0x02000033", "script": 520108 },
+        { "target": "0x02000034", "script": 520110 },
+        { "target": "0x02000035", "script": 520112 }
+      ],
+      "interactionTargets": ["0x01060000", "0x01060001"]
+    },
+    "wei-east-tavern": {
+      "description": "Wei East Tavern (scenario 3, force 1)",
+      "key": "0x00030107",
+      "spawn": { "x": 527, "z": 214, "height": 0, "heading": 0 },
+      "staticNpcScripts": [520102],
+      "npcInteractions": [
+        { "target": "0x02000031", "script": 520104 },
+        { "target": "0x02000032", "script": 520106 },
+        { "target": "0x02000033", "script": 520108 },
+        { "target": "0x02000034", "script": 520110 },
+        { "target": "0x02000035", "script": 520112 }
+      ],
+      "interactionTargets": ["0x01070000", "0x01070001"]
+    },
+    "wei-market": {
+      "description": "Wei Market (scenario 3, force 1)",
+      "key": "0x00030108",
+      "spawn": { "x": 1536, "z": 1732, "height": 0, "heading": 247 },
+      "staticNpcScripts": [2010000100, 2010000341, 2010000352, 2010000273, 2010000474, 520121, 2010000136, 2010000187],
+      "npcInteractions": [
+        { "target": "0x0200000D", "script": 5730233 },
+        { "target": "0x02000012", "script": 5730237 },
+        { "target": "0x02000022", "clientTask": 353 },
+        { "target": "0x0200001B", "clientTask": 321 },
+        { "target": "0x0200000B", "clientTask": 322 }
+      ],
+      "interactionTargets": ["0x01080000", "0x01080001", "0x01080002"]
+    },
+    "wei-courtyard": {
+      "description": "Wei Courtyard (scenario 3, force 1)",
+      "key": "0x00030109",
+      "spawn": { "x": 831, "z": 1029, "height": 0, "heading": 0 },
+      "staticNpcScripts": [2010000190, 2010000331, 2010000052, 2010000063, 2010000124, 2010000155, 2010000206, 2010000217],
+      "npcInteractions": [
+        { "target": "0x0200000C", "script": 5730232 },
+        { "target": "0x0200000F", "script": 5730234 },
+        { "target": "0x02000013", "script": 5730238 },
+        { "target": "0x02000014", "script": 5730241 },
+        { "target": "0x02000021", "script": 5730239 }
+      ],
+      "interactionTargets": ["0x01090000", "0x01090001", "0x01090002", "0x01090003", "0x01090004", "0x01090005", "0x01090006", "0x01090007", "0x01090008", "0x01090009", "0x0109000A", "0x0109000B", "0x0109000C", "0x0109000D", "0x0109000E", "0x0109000F", "0x01090010", "0x01090011", "0x01090012"]
+    },
+    "wei-office": {
+      "description": "Wei Office (scenario 3, force 1)",
+      "key": "0x0003010A",
+      "spawn": { "x": 142, "z": 165, "height": 0, "heading": 249 },
+      "staticNpcScripts": [2010000010, 2010000041, 2010000222, 2010000233, 2010000294, 2010000305, 2010000406, 2010000447],
+      "interactionTargets": ["0x010A0000"]
+    },
+    "wei-guild-room": {
+      "description": "Wei Guild Room (scenario 3, force 1)",
+      "key": "0x00030119",
+      "spawn": { "x": 142, "z": 171, "height": 0, "heading": 232 },
+      "staticNpcScripts": [2010000410],
+      "npcInteractions": [
+        { "target": "0x02000029", "clientTask": 438 }
+      ],
+      "interactionTargets": ["0x01190000"]
+    },
+    "shu-west-plaza": {
+      "description": "Shu West Plaza (scenario 3, force 3)",
+      "key": "0x00030302",
+      "spawn": { "x": 1520, "z": 861, "height": 11, "heading": 0 },
+      "staticNpcScripts": [2010000450, 2010000021, 2010000072, 2010000163, 2010000244, 2010000255, 2010000366],
+      "npcInteractions": [
+        { "target": "0x02000010", "script": 5730235 },
+        { "target": "0x0200002D", "clientTask": 69 }
+      ],
+      "interactionTargets": ["0x03020000", "0x03020001", "0x03020002", "0x03020003", "0x03020004", "0x03020005", "0x03020006", "0x03020007", "0x03020008", "0x03020009"]
+    },
+    "shu-central-plaza": {
+      "description": "Shu Central Plaza (scenario 3, force 3)",
+      "key": "0x00030303",
+      "spawn": { "x": 2768, "z": 3038, "height": 0, "heading": 200 },
+      "staticNpcScripts": [2010000030, 2010000081, 2010000172, 2010000263, 2010000314, 2010000375, 2010000426],
+      "npcInteractions": [
+        { "target": "0x02000011", "script": 5730236 }
+      ],
+      "interactionTargets": ["0x03030000", "0x03030001", "0x03030002", "0x03030003", "0x03030004", "0x03030005", "0x03030006", "0x03030007", "0x03030008", "0x03030009"]
+    },
+    "shu-east-plaza": {
+      "description": "Shu East Plaza (scenario 3, force 3)",
+      "key": "0x00030304",
+      "spawn": { "x": 3323, "z": 2090, "height": 0, "heading": 246 },
+      "staticNpcScripts": [2010000140, 2010000091, 2010000282, 2010000323, 2010000384, 2010000395],
+      "interactionTargets": ["0x03040000", "0x03040001", "0x03040002", "0x03040003", "0x03040004", "0x03040005", "0x03040006", "0x03040007", "0x03040008", "0x03040009"]
+    },
+    "shu-west-tavern": {
+      "description": "Shu West Tavern (scenario 3, force 3)",
+      "key": "0x00030305",
+      "spawn": { "x": 527, "z": 214, "height": 0, "heading": 0 },
+      "staticNpcScripts": [520102],
+      "npcInteractions": [
+        { "target": "0x02000031", "script": 520104 },
+        { "target": "0x02000032", "script": 520106 },
+        { "target": "0x02000033", "script": 520108 },
+        { "target": "0x02000034", "script": 520110 },
+        { "target": "0x02000035", "script": 520112 }
+      ],
+      "interactionTargets": ["0x03050000", "0x03050001"]
+    },
+    "shu-central-tavern": {
+      "description": "Shu Central Tavern (scenario 3, force 3)",
+      "key": "0x00030306",
+      "spawn": { "x": 527, "z": 215, "height": 0, "heading": 0 },
+      "staticNpcScripts": [520102],
+      "npcInteractions": [
+        { "target": "0x02000031", "script": 520104 },
+        { "target": "0x02000032", "script": 520106 },
+        { "target": "0x02000033", "script": 520108 },
+        { "target": "0x02000034", "script": 520110 },
+        { "target": "0x02000035", "script": 520112 }
+      ],
+      "interactionTargets": ["0x03060000", "0x03060001"]
+    },
+    "shu-east-tavern": {
+      "description": "Shu East Tavern (scenario 3, force 3)",
+      "key": "0x00030307",
+      "spawn": { "x": 527, "z": 215, "height": 0, "heading": 0 },
+      "staticNpcScripts": [520102],
+      "npcInteractions": [
+        { "target": "0x02000031", "script": 520104 },
+        { "target": "0x02000032", "script": 520106 },
+        { "target": "0x02000033", "script": 520108 },
+        { "target": "0x02000034", "script": 520110 },
+        { "target": "0x02000035", "script": 520112 }
+      ],
+      "interactionTargets": ["0x03070000", "0x03070001"]
+    },
+    "shu-market": {
+      "description": "Shu Market (scenario 3, force 3)",
+      "key": "0x00030308",
+      "spawn": { "x": 1513, "z": 1769, "height": 0, "heading": 0 },
+      "staticNpcScripts": [2010000100, 2010000341, 2010000352, 2010000273, 2010000474, 520121, 2010000136, 2010000187],
+      "npcInteractions": [
+        { "target": "0x0200000D", "script": 5730233 },
+        { "target": "0x02000012", "script": 5730237 },
+        { "target": "0x02000022", "clientTask": 353 },
+        { "target": "0x0200001B", "clientTask": 321 },
+        { "target": "0x0200000B", "clientTask": 322 }
+      ],
+      "interactionTargets": ["0x03080000", "0x03080001", "0x03080002"]
+    },
+    "shu-courtyard": {
+      "description": "Shu Courtyard (scenario 3, force 3)",
+      "key": "0x00030309",
+      "spawn": { "x": 809, "z": 885, "height": 0, "heading": 211 },
+      "staticNpcScripts": [2010000190, 2010000331, 2010000052, 2010000063, 2010000124, 2010000155, 2010000206, 2010000217],
+      "npcInteractions": [
+        { "target": "0x0200000C", "script": 5730232 },
+        { "target": "0x0200000F", "script": 5730234 },
+        { "target": "0x02000013", "script": 5730238 },
+        { "target": "0x02000014", "script": 5730241 },
+        { "target": "0x02000021", "script": 5730239 }
+      ],
+      "interactionTargets": ["0x03090000", "0x03090001", "0x03090002", "0x03090003", "0x03090004", "0x03090005", "0x03090006", "0x03090007", "0x03090008", "0x03090009", "0x0309000A", "0x0309000B", "0x0309000C", "0x0309000D", "0x0309000E", "0x0309000F", "0x03090010", "0x03090011", "0x03090012"]
+    },
+    "shu-office": {
+      "description": "Shu Office (scenario 3, force 3)",
+      "key": "0x0003030A",
+      "spawn": { "x": 146, "z": 161, "height": 0, "heading": 234 },
+      "staticNpcScripts": [2010000010, 2010000041, 2010000222, 2010000233, 2010000294, 2010000305, 2010000406, 2010000447],
+      "interactionTargets": ["0x030A0000"]
+    },
+    "shu-guild-room": {
+      "description": "Shu Guild Room (scenario 3, force 3)",
+      "key": "0x00030319",
+      "spawn": { "x": 149, "z": 163, "height": 0, "heading": 235 },
+      "staticNpcScripts": [2010000410],
+      "npcInteractions": [
+        { "target": "0x02000029", "clientTask": 438 }
+      ],
+      "interactionTargets": ["0x03190000"]
+    },
+    "peach-garden-west-plaza": {
+      "description": "Peach Garden West Plaza (scenario 3, force 30, stage 90000)",
+      "key": "0x00031E02",
+      "spawn": { "x": 1630, "z": 2571, "height": 255, "heading": 166 },
+      "interactionTargets": ["0x1E020000", "0x1E020001", "0x1E020002", "0x1E020003", "0x1E020004", "0x1E020005", "0x1E020006"]
+    },
+    "peach-garden-central-plaza": {
+      "description": "Peach Garden Central Plaza (scenario 3, force 30, stage 90010)",
+      "key": "0x00031E03",
+      "spawn": { "x": 2000, "z": 1269, "height": 255, "heading": 0 },
+      "interactionTargets": ["0x1E030000", "0x1E030001", "0x1E030002", "0x1E030003", "0x1E030004", "0x1E030005", "0x1E030006"]
+    },
+    "peach-garden-east-plaza": {
+      "description": "Peach Garden East Plaza (scenario 3, force 30, stage 90020)",
+      "key": "0x00031E04",
+      "spawn": { "x": 2370, "z": 2571, "height": 255, "heading": 166 },
+      "interactionTargets": ["0x1E040000", "0x1E040001", "0x1E040002", "0x1E040003", "0x1E040004", "0x1E040005", "0x1E040006"]
+    }
+  },
+  "routes": [
+    {
+      "description": "House garden door",
+      "from": "house",
+      "target": "0x04000000",
+      "to": "garden",
+      "x": 2000,
+      "y": 6,
+      "z": 1820,
+      "heading": 0
+    },
+    {
+      "description": "House front exit -> Scenario 3 / force 2 West Plaza",
+      "from": "house",
+      "target": "0x02000000",
+      "to": "west-plaza", "x": 1725, "y": 6, "z": 1650, "heading": 0
+    },
+    {
+      "description": "Garden exit -> Scenario 3 / force 2 West Plaza",
+      "from": "garden",
+      "target": "0x02000000",
+      "to": "west-plaza",
+      "x": 1725,
+      "y": 6,
+      "z": 1650,
+      "heading": 0
+    },
+    { "from": "garden", "target": "0x04000000", "to": "house" },
+    { "from": "west-plaza", "target": "0x02020002", "to": "house" },
+    { "from": "west-plaza", "target": "0x02020005", "to": "central-plaza" },
+    { "from": "west-plaza", "target": "0x02020006", "to": "central-plaza" },
+    { "from": "west-plaza", "target": "0x02020009", "to": "central-plaza" },
+    { "from": "west-plaza", "target": "0x02020000", "to": "east-plaza" },
+    { "from": "west-plaza", "target": "0x02020007", "to": "east-plaza" },
+    { "from": "west-plaza", "target": "0x02020008", "to": "east-plaza" },
+    { "from": "west-plaza", "target": "0x02020003", "to": "market", "x": 1400, "y": 6, "z": 2725, "heading": 211 },
+    { "from": "west-plaza", "target": "0x02020001", "to": "west-tavern", "x": 335, "y": 6, "z": 575, "heading": 90 },
+    { "from": "west-plaza", "target": "0x02020004", "to": "courtyard", "x": 575, "y": 2, "z": 1070, "heading": 90 },
+    { "from": "central-plaza", "target": "0x02030004", "to": "house" },
+    { "from": "central-plaza", "target": "0x02030003", "to": "central-tavern" },
+    { "from": "central-plaza", "target": "0x02030005", "to": "east-plaza", "x": 1910, "y": 6, "z": 2675, "heading": 167 },
+    { "from": "central-plaza", "target": "0x02030009", "to": "east-plaza", "x": 2070, "y": 6, "z": 2675, "heading": 167 },
+    { "from": "central-plaza", "target": "0x02030008", "to": "east-plaza", "x": 1990, "y": 6, "z": 2675, "heading": 167 },
+    { "from": "central-plaza", "target": "0x02030002", "to": "market", "x": 2335, "y": 6, "z": 1550, "heading": 0 },
+    { "from": "central-plaza", "target": "0x02030000", "to": "courtyard", "x": 800, "y": 2, "z": 1070, "heading": 90 },
+    { "from": "east-plaza", "target": "0x02040004", "to": "house" },
+    { "from": "east-plaza", "target": "0x02040001", "to": "west-plaza" },
+    { "from": "east-plaza", "target": "0x02040006", "to": "west-plaza" },
+    { "from": "east-plaza", "target": "0x02040007", "to": "west-plaza" },
+    { "from": "east-plaza", "target": "0x02040005", "to": "east-tavern" },
+    { "from": "east-plaza", "target": "0x02040009", "to": "central-plaza", "x": 4010, "y": 7, "z": 2810, "heading": 45 },
+    { "from": "east-plaza", "target": "0x02040008", "to": "central-plaza", "x": 4010, "y": 7, "z": 2725, "heading": 45 },
+    { "from": "east-plaza", "target": "0x02040000", "to": "central-plaza", "x": 4010, "y": 7, "z": 2725, "heading": 45 },
+    { "from": "east-plaza", "target": "0x02040003", "to": "market", "x": 3200, "y": 6, "z": 2350, "heading": 45 },
+    { "from": "east-plaza", "target": "0x02040002", "to": "courtyard", "x": 1025, "y": 2, "z": 1070, "heading": 90 },
+    { "from": "west-tavern", "target": "0x02050001", "to": "guild-room" },
+    { "from": "west-tavern", "target": "0x02050000", "to": "west-plaza", "x": 3060, "y": 6, "z": 1000, "heading": 45 },
+    { "from": "central-tavern", "target": "0x02060001", "to": "guild-room" },
+    { "from": "east-tavern", "target": "0x02070000", "to": "east-plaza", "x": 225, "y": 10, "z": 1905, "heading": 211 },
+    { "from": "guild-room", "target": "0x02190000", "to": "courtyard" },
+    { "from": "courtyard", "target": "0x02090001", "to": "east-plaza", "x": 225, "y": 10, "z": 1905, "heading": 211 },
+    { "from": "courtyard", "target": "0x02090012", "to": "west-plaza", "x": 3970, "y": 8, "z": 1650, "heading": 45 },
+    { "from": "courtyard", "target": "0x02090000", "to": "central-plaza", "x": 2850, "y": 13, "z": 1035, "heading": 0 },
+    { "from": "courtyard", "target": "0x02090011", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x02090010", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x0209000F", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x0209000E", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x0209000D", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x0209000C", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x0209000B", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x0209000A", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x02090009", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x02090008", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x02090007", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x02090006", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x02090005", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x02090004", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x02090003", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "courtyard", "target": "0x02090002", "to": "office", "x": 200, "y": 0, "z": 310, "heading": 90 },
+    { "from": "office", "target": "0x020A0000", "to": "courtyard", "x": 800, "y": 2, "z": 1070, "heading": 90 },
+    { "from": "market", "target": "0x02080000", "to": "central-plaza", "x": 1925, "y": 6, "z": 3750, "heading": 211 },
+    { "from": "market", "target": "0x02080002", "to": "west-plaza", "x": 2930, "y": 6, "z": 900, "heading": 0 },
+    { "from": "market", "target": "0x02080001", "to": "east-plaza", "x": 2950, "y": 6, "z": 2150, "heading": 45 },
+    { "from": "wei-west-plaza", "target": "0x01020000", "to": "wei-central-plaza" },
+    { "from": "wei-west-plaza", "target": "0x01020001", "to": "wei-east-plaza" },
+    { "from": "wei-west-plaza", "target": "0x01020002", "to": "wei-west-tavern" },
+    { "from": "wei-west-plaza", "target": "0x01020003", "to": "house" },
+    { "from": "wei-west-plaza", "target": "0x01020004", "to": "wei-market" },
+    { "from": "wei-west-plaza", "target": "0x01020005", "to": "wei-courtyard" },
+    { "from": "wei-west-plaza", "target": "0x01020006", "to": "wei-central-plaza" },
+    { "from": "wei-west-plaza", "target": "0x01020007", "to": "wei-central-plaza" },
+    { "from": "wei-west-plaza", "target": "0x01020008", "to": "wei-east-plaza" },
+    { "from": "wei-west-plaza", "target": "0x01020009", "to": "wei-east-plaza" },
+    { "from": "wei-central-plaza", "target": "0x01030000", "to": "wei-courtyard" },
+    { "from": "wei-central-plaza", "target": "0x01030002", "to": "wei-market" },
+    { "from": "wei-central-plaza", "target": "0x01030003", "to": "wei-central-tavern" },
+    { "from": "wei-central-plaza", "target": "0x01030004", "to": "house" },
+    { "from": "wei-central-plaza", "target": "0x01030005", "to": "wei-east-plaza" },
+    { "from": "wei-central-plaza", "target": "0x01030008", "to": "wei-east-plaza" },
+    { "from": "wei-central-plaza", "target": "0x01030009", "to": "wei-east-plaza" },
+    { "from": "wei-east-plaza", "target": "0x01040000", "to": "wei-central-plaza" },
+    { "from": "wei-east-plaza", "target": "0x01040001", "to": "wei-west-plaza" },
+    { "from": "wei-east-plaza", "target": "0x01040002", "to": "wei-courtyard" },
+    { "from": "wei-east-plaza", "target": "0x01040003", "to": "wei-market" },
+    { "from": "wei-east-plaza", "target": "0x01040004", "to": "house" },
+    { "from": "wei-east-plaza", "target": "0x01040005", "to": "wei-east-tavern" },
+    { "from": "wei-east-plaza", "target": "0x01040006", "to": "wei-west-plaza" },
+    { "from": "wei-east-plaza", "target": "0x01040007", "to": "wei-central-plaza" },
+    { "from": "wei-east-plaza", "target": "0x01040008", "to": "wei-central-plaza" },
+    { "from": "wei-east-plaza", "target": "0x01040009", "to": "wei-west-plaza" },
+    { "from": "wei-west-tavern", "target": "0x01050000", "to": "wei-west-plaza" },
+    { "from": "wei-west-tavern", "target": "0x01050001", "to": "wei-guild-room" },
+    { "from": "wei-central-tavern", "target": "0x01060001", "to": "wei-guild-room" },
+    { "from": "wei-east-tavern", "target": "0x01070000", "to": "wei-east-plaza" },
+    { "from": "wei-market", "target": "0x01080000", "to": "wei-central-plaza" },
+    { "from": "wei-market", "target": "0x01080001", "to": "wei-east-plaza" },
+    { "from": "wei-market", "target": "0x01080002", "to": "wei-west-plaza" },
+    { "from": "wei-courtyard", "target": "0x01090000", "to": "wei-west-plaza" },
+    { "from": "wei-courtyard", "target": "0x01090001", "to": "wei-central-plaza" },
+    { "from": "wei-courtyard", "target": "0x01090002", "to": "wei-east-plaza" },
+    { "from": "wei-courtyard", "target": "0x01090003", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x01090004", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x01090005", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x01090006", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x01090007", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x01090008", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x01090009", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x0109000A", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x0109000B", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x0109000C", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x0109000D", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x0109000E", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x0109000F", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x01090010", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x01090011", "to": "wei-office" },
+    { "from": "wei-courtyard", "target": "0x01090012", "to": "wei-office" },
+    { "from": "wei-office", "target": "0x010A0000", "to": "wei-courtyard" },
+    { "from": "wei-guild-room", "target": "0x01190000", "to": "wei-courtyard" },
+    { "from": "shu-west-plaza", "target": "0x03020000", "to": "shu-central-plaza" },
+    { "from": "shu-west-plaza", "target": "0x03020001", "to": "shu-east-plaza" },
+    { "from": "shu-west-plaza", "target": "0x03020002", "to": "shu-west-tavern" },
+    { "from": "shu-west-plaza", "target": "0x03020003", "to": "house" },
+    { "from": "shu-west-plaza", "target": "0x03020004", "to": "shu-market" },
+    { "from": "shu-west-plaza", "target": "0x03020005", "to": "shu-courtyard" },
+    { "from": "shu-west-plaza", "target": "0x03020006", "to": "shu-east-plaza" },
+    { "from": "shu-west-plaza", "target": "0x03020007", "to": "shu-east-plaza" },
+    { "from": "shu-west-plaza", "target": "0x03020008", "to": "shu-central-plaza" },
+    { "from": "shu-west-plaza", "target": "0x03020009", "to": "shu-central-plaza" },
+    { "from": "shu-central-plaza", "target": "0x03030000", "to": "shu-courtyard" },
+    { "from": "shu-central-plaza", "target": "0x03030002", "to": "shu-market" },
+    { "from": "shu-central-plaza", "target": "0x03030003", "to": "shu-central-tavern" },
+    { "from": "shu-central-plaza", "target": "0x03030004", "to": "house" },
+    { "from": "shu-central-plaza", "target": "0x03030005", "to": "shu-east-plaza" },
+    { "from": "shu-central-plaza", "target": "0x03030008", "to": "shu-east-plaza" },
+    { "from": "shu-central-plaza", "target": "0x03030009", "to": "shu-east-plaza" },
+    { "from": "shu-east-plaza", "target": "0x03040000", "to": "shu-central-plaza" },
+    { "from": "shu-east-plaza", "target": "0x03040001", "to": "shu-west-plaza" },
+    { "from": "shu-east-plaza", "target": "0x03040002", "to": "shu-courtyard" },
+    { "from": "shu-east-plaza", "target": "0x03040003", "to": "shu-market" },
+    { "from": "shu-east-plaza", "target": "0x03040004", "to": "house" },
+    { "from": "shu-east-plaza", "target": "0x03040005", "to": "shu-east-tavern" },
+    { "from": "shu-east-plaza", "target": "0x03040006", "to": "shu-west-plaza" },
+    { "from": "shu-east-plaza", "target": "0x03040007", "to": "shu-west-plaza" },
+    { "from": "shu-east-plaza", "target": "0x03040008", "to": "shu-central-plaza" },
+    { "from": "shu-east-plaza", "target": "0x03040009", "to": "shu-central-plaza" },
+    { "from": "shu-west-tavern", "target": "0x03050000", "to": "shu-west-plaza" },
+    { "from": "shu-west-tavern", "target": "0x03050001", "to": "shu-guild-room" },
+    { "from": "shu-central-tavern", "target": "0x03060001", "to": "shu-guild-room" },
+    { "from": "shu-east-tavern", "target": "0x03070000", "to": "shu-east-plaza" },
+    { "from": "shu-market", "target": "0x03080000", "to": "shu-central-plaza" },
+    { "from": "shu-market", "target": "0x03080001", "to": "shu-east-plaza" },
+    { "from": "shu-market", "target": "0x03080002", "to": "shu-west-plaza" },
+    { "from": "shu-courtyard", "target": "0x03090001", "to": "shu-central-plaza" },
+    { "from": "shu-courtyard", "target": "0x03090002", "to": "shu-east-plaza" },
+    { "from": "shu-courtyard", "target": "0x03090003", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x03090004", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x03090005", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x03090006", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x03090007", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x03090008", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x03090009", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x0309000A", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x0309000B", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x0309000C", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x0309000D", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x0309000E", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x0309000F", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x03090010", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x03090011", "to": "shu-office" },
+    { "from": "shu-courtyard", "target": "0x03090012", "to": "shu-office" },
+    { "from": "shu-office", "target": "0x030A0000", "to": "shu-courtyard" },
+    { "from": "shu-guild-room", "target": "0x03190000", "to": "shu-courtyard" },
+    { "from": "peach-garden-west-plaza", "target": "0x1E020000", "to": "house" },
+    { "from": "peach-garden-central-plaza", "target": "0x1E030000", "to": "house" },
+    { "from": "peach-garden-east-plaza", "target": "0x1E040000", "to": "house" },
+    { "from": "peach-garden-west-plaza", "target": "0x1E020001", "to": "peach-garden-central-plaza", "x": 1301, "y": 255, "z": 1791, "heading": 220 },
+    { "from": "peach-garden-west-plaza", "target": "0x1E020002", "to": "peach-garden-central-plaza", "x": 1301, "y": 255, "z": 1791, "heading": 220 },
+    { "from": "peach-garden-west-plaza", "target": "0x1E020003", "to": "peach-garden-central-plaza", "x": 1301, "y": 255, "z": 1791, "heading": 220 },
+    { "from": "peach-garden-west-plaza", "target": "0x1E020004", "to": "peach-garden-east-plaza", "x": 1349, "y": 255, "z": 1890, "heading": 211 },
+    { "from": "peach-garden-west-plaza", "target": "0x1E020005", "to": "peach-garden-east-plaza", "x": 1349, "y": 255, "z": 1890, "heading": 211 },
+    { "from": "peach-garden-west-plaza", "target": "0x1E020006", "to": "peach-garden-east-plaza", "x": 1349, "y": 255, "z": 1890, "heading": 211 },
+    { "from": "peach-garden-central-plaza", "target": "0x1E030001", "to": "peach-garden-west-plaza", "x": 1630, "y": 255, "z": 2571, "heading": 166 },
+    { "from": "peach-garden-central-plaza", "target": "0x1E030002", "to": "peach-garden-west-plaza", "x": 1630, "y": 255, "z": 2571, "heading": 166 },
+    { "from": "peach-garden-central-plaza", "target": "0x1E030003", "to": "peach-garden-west-plaza", "x": 1630, "y": 255, "z": 2571, "heading": 166 },
+    { "from": "peach-garden-central-plaza", "target": "0x1E030004", "to": "peach-garden-east-plaza", "x": 2370, "y": 255, "z": 2571, "heading": 166 },
+    { "from": "peach-garden-central-plaza", "target": "0x1E030005", "to": "peach-garden-east-plaza", "x": 2370, "y": 255, "z": 2571, "heading": 166 },
+    { "from": "peach-garden-central-plaza", "target": "0x1E030006", "to": "peach-garden-east-plaza", "x": 2370, "y": 255, "z": 2571, "heading": 166 },
+    { "from": "peach-garden-east-plaza", "target": "0x1E040001", "to": "peach-garden-west-plaza", "x": 2652, "y": 255, "z": 1810, "heading": 45 },
+    { "from": "peach-garden-east-plaza", "target": "0x1E040002", "to": "peach-garden-west-plaza", "x": 2652, "y": 255, "z": 1810, "heading": 45 },
+    { "from": "peach-garden-east-plaza", "target": "0x1E040003", "to": "peach-garden-west-plaza", "x": 2652, "y": 255, "z": 1810, "heading": 45 },
+    { "from": "peach-garden-east-plaza", "target": "0x1E040004", "to": "peach-garden-central-plaza", "x": 2694, "y": 255, "z": 1791, "heading": 36 },
+    { "from": "peach-garden-east-plaza", "target": "0x1E040005", "to": "peach-garden-central-plaza", "x": 2694, "y": 255, "z": 1791, "heading": 36 },
+    { "from": "peach-garden-east-plaza", "target": "0x1E040006", "to": "peach-garden-central-plaza", "x": 2694, "y": 255, "z": 1791, "heading": 36 }
+  ]
+}
