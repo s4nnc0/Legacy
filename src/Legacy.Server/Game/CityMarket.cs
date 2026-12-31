@@ -101,7 +101,7 @@ public static class CityMarket
         {
             if (LoomDyes.Active) result = GameProtocolResult.One(CityMarketWireCodec.BuildCatalog(sequence, economy, LoomDyes.Merchant)); else
             result = GameProtocolResult.One(CityMarketWireCodec.BuildCatalog(sequence, economy, CityMarketCatalog.Merchant));
-            if (LoomDyes.Active) ConsoleLog.Info($"Game[{session.ConnectionId}] Merchant 0x{target:X8} purchase catalog: {LoomDyes.Merchant.Count} items with Powdered Dye and Liquid Dye, gold {economy.Gold}, {economy.OccupiedItemTypes} item types held."); else
+            if (LoomDyes.Active) ConsoleLog.Info($"Game[{session.ConnectionId}] Merchant 0x{target:X8} purchase catalog: {LoomDyes.Merchant.Count} items with Powdered Dye, Liquid Dye and Concentrated Dye, gold {economy.Gold}, {economy.OccupiedItemTypes} item types held."); else
             ConsoleLog.Info($"Game[{session.ConnectionId}] Merchant 0x{target:X8} purchase catalog: {CityMarketCatalog.Merchant.Count} items, " +
                 $"gold {economy.Gold}, {economy.OccupiedItemTypes} item types held.");
         }

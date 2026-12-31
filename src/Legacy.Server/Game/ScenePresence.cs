@@ -481,7 +481,7 @@ public static partial class ScenePresence
         var name = repository.GetCharacter(speaker.AccountId, speaker.CharacterId)?.Name;
         var heard = string.IsNullOrEmpty(name) || message.Length == 0
             ? spoken
-            : [GameWireCodec.BuildChatDisplay(0, $"{name}: {message}")];
+            : [GameWireCodec.BuildChatDisplay(0, $"{Login.CharacterNames.Wire(name)}: {message}")];
         Push(listeners, heard, $"chat to {listeners.Count} peer(s)");
     }
 
@@ -642,6 +642,16 @@ public static partial class ScenePresence
         Push(watchers, [PeerMounts.Relay(entry.EntityId, mount)], PeerMounts.Note(entry.EntityId, mount, entry.SceneKey));
     }
 
+    /// <summary>
+    /// A mount given back after a scene change (<see cref="GameSessionContext.RemountOnSync"/>): the rider's own 682E of mode 1 without a
+    /// 033F.
+    /// </summary>
+    internal static void Remounted(GameSessionContext session, GameProtocolResult attach)
+    {
+        if (Enabled && PeerMounts.Relayed)
+            OnMount(session, attach);
+    }
+
     private static bool MountRecord(GameSessionContext session, int sequence, int entityId, out GameProtocolResult result)
     {
         result = GameProtocolResult.None;
@@ -676,4 +686,13 @@ public static partial class ScenePresence
             _nextEntityId = FirstEntityId;
         }
     }
+
+    /// <summary>Whether a shout waiting in the connection's queue still finds it where a shout goes.</summary>
+    internal static bool CanReceiveTownShout(long connectionId)
+    {
+        lock (Gate)
+            return Entries.TryGetValue(connectionId, out var entry) && entry.SceneKey != 0 && entry.AccountId > 0 && entry.CharacterId > 0 &&
+                entry.Session.PendingSceneKey == 0 && entry.Session.CurrentSceneKey == entry.SceneKey;
+    }
+
 }

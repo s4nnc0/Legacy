@@ -133,6 +133,8 @@ public sealed partial class ArenaMatch
                 ? $"a failed tick is logged and the clock goes on; after {MaximumClockFaults} in a row the battle is finished (judged as at the " +
                   "time limit, 64:02 and the Results to every connected seat), then its clock stops"
                 : "a failed tick stops the clock for good") + ").");
+        UseBattleTickRule(testing.BattleTick);
+        ConsoleLog.Info(BattleTickStartLine());
         ReturnLeasePolicy.Use(testing.ReturnLease);
         ConsoleLog.Info($"Return leases: {testing.ReturnLease} (" + testing.ReturnLease switch
         {
@@ -314,6 +316,10 @@ public sealed partial class ArenaMatch
             : "a player's 03:0F name ends in .DH and the server id (at least 1), whatever the origin") + ").");
         Login.SameName.Use(testing.SameName);
         ConsoleLog.Info(Login.SameName.StartLine());
+        Login.CharacterNames.Use(testing.CharacterNames);
+        ConsoleLog.Info(Login.CharacterNames.StartLine());
+        Login.CreationValidation.Use(testing.CreationValidation);
+        ConsoleLog.Info(Login.CreationValidation.StartLine());
         Game.HouseLoomFurniture.Use(testing.LoomFurniture);
         ConsoleLog.Info(Game.HouseLoomFurniture.StartLine(testing.LoomFurniture));
         Game.HouseLoom.Use(testing.Loom);
@@ -491,6 +497,8 @@ public sealed partial class ArenaMatch
             ? "charge 4 x (1 + upgrades + Remedy + red Life) a second; the Remedy and red Life refill 2 a second each away from it"
             : "charge 4 a second, no refill on its own") + ").");
         ConsoleLog.Info(OwnerEventsStartLine(testing.OwnerEvents));
+        UseSilentOwnerRule(testing.SilentOwner);
+        if (SilentOwnerStartLine(testing.SilentOwner, _authority.Broker) is { } silentOwner) ConsoleLog.Info(silentOwner);
         ConsoleLog.Info(RoleEventsStartLine(testing.RoleEvents));
         UseBurnRule(testing.Burn);
         ConsoleLog.Info(BurnStartLine(testing.Burn, testing.ElementStates, BattleHitStun.Sets));
@@ -576,8 +584,10 @@ public sealed partial class ArenaMatch
         UseFriendlyBombsRule(testing.FriendlyBombs);
         if (FriendlyBombsStartLine(testing.FriendlyBombs) is { } friendlyBombs)
             ConsoleLog.Info(friendlyBombs);
+        Game.ArenaProtocol.UseUniversalMockBattles(testing.UniversalMockBattles);
+        ConsoleLog.Info(Game.ArenaProtocol.UniversalMockBattlesStartLine());
         Game.ArenaProtocol.UseMockSides(testing.MockSides);
-        ConsoleLog.Info(Game.ArenaProtocol.MockSidesStartLine(testing.MockSides));
+        ConsoleLog.Info(Game.ArenaProtocol.MockSidesStartLine(testing.UniversalMockBattles ? MockSidesTestingRule.Chosen : testing.MockSides));
         Game.ArenaRoomRegistry.UseRoomPreparation(testing.RoomPreparation);
         ConsoleLog.Info($"Room preparation: {testing.RoomPreparation} (" +
             (testing.RoomPreparation == RoomPreparationTestingRule.Timed
@@ -688,6 +698,8 @@ public sealed partial class ArenaMatch
         ConsoleLog.Info(Game.Guild.StartLine());
         Game.GuildCreation.Use(testing.GuildCreation);
         ConsoleLog.Info(Game.GuildCreation.StartLine());
+        Game.GuildTag.Use(testing.GuildNames);
+        ConsoleLog.Info(Game.GuildTag.StartLine());
         Game.MainCommandPages.Use(testing.MainCommands);
         ConsoleLog.Info(Game.MainCommandPages.StartLine());
         Game.Cooking.Use(testing.Cooking);

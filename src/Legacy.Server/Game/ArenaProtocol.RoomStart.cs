@@ -12,6 +12,9 @@ public static partial class ArenaProtocol
     /// <summary>The launch rules with the room's Forces when one team has no participant; any other launch keeps its rules.</summary>
     private static ArenaRules RoomStartRules(ArenaRoomRegistry.Room room, IReadOnlyList<ArenaParticipant> participants, ArenaRules rules)
     {
+        // Universal Mock locks both armies to the room, whether one or both teams have players.
+        if (room.Mode == PvpKind.Mock.RoomMode && UniversalMockBattles)
+            return rules with { RoomForces = (room.OwnForce, room.EnemyForce) };
         if (ArenaMatch.EmptyTeamOf(participants) is not { } empty)
             return rules;
         var force = empty == 0 ? room.OwnForce : room.EnemyForce;

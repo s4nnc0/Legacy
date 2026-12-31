@@ -420,7 +420,7 @@ public sealed partial class ArenaNpcField
                     (group, group.Source.X, group.Source.Z, group.Source.ObjectId, radius * radius);
             }
             int kind;
-            if (shortcut && !group.Active && !group.NeedsRearm && group.Holders == 0 && !(garrisonNear && _garrisonNear.Contains(group)))
+            if (shortcut && !group.PracticeOfficer && !group.Active && !group.NeedsRearm && group.Holders == 0 && !(garrisonNear && _garrisonNear.Contains(group)))
             {
                 if (group.Defeated)
                     continue;
@@ -477,6 +477,7 @@ public sealed partial class ArenaNpcField
     /// <summary>The mandatory class of a group for a seat, or 0, given whether it holds the base the player is in.</summary>
     private int MandatoryClassOf(int seat, Group group, DateTimeOffset now, bool garrison)
     {
+        if (group.PracticeOfficer) return 1;
         var place = _seatPlace[seat];
         if ((group.Holders & (1 << seat)) != 0 && _handoverOf is { } handover)
             foreach (var id in group.Roles)

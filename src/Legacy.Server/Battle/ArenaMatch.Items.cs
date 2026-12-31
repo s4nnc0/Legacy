@@ -15,6 +15,18 @@ public sealed partial class ArenaMatch
     private readonly DateTimeOffset[] _itemAt = new DateTimeOffset[ItemSlots];
     private readonly bool[] _itemLasting = new bool[ItemSlots];
     private int _nextItem;
+    private int _practiceSealSlot = -1;
+    private DateTimeOffset _practiceSealDue;
+
+    private void PracticeSealTick(DateTimeOffset now, Dictionary<long, List<byte[]>> outbound)
+    {
+        if (Rules.Map != 13 || Rules.Mode != ArenaBattleCodec.ArenaMode ||
+            _practiceSealSlot >= 0 || now < _practiceSealDue) return;
+        var empty = Array.IndexOf(_itemKind, (byte)0);
+        if (empty < 0) return;
+        _nextItem = _practiceSealSlot = empty;
+        SpawnItem(ImperialSealKind, 18748, 18312, now, outbound, lasting: true);
+    }
     private readonly (int X, int Z)[] _npcPlaces = new (int X, int Z)[NpcIds.Capacity];
     private readonly bool[] _npcPlaced = new bool[NpcIds.Capacity];
     private readonly int[] _flasks = new int[ArenaBattleCodec.RoleCount];
@@ -107,6 +119,13 @@ public sealed partial class ArenaMatch
     {
         var kind = (byte)0;
         var buns = 0;
+        if (PracticeMap && fallen.Leader && fallen.Source is { Prototype: 104, Team: 2 })
+        {
+            var point = _npcPlaced[role] ? _npcPlaces[role] : (fallen.Source.X * 50, fallen.Source.Z * 50);
+            _npcPlaced[role] = false;
+            SpawnItem(ImperialSealKind, point.Item1, point.Item2, now, outbound);
+            return (ImperialSealKind, 0, false);
+        }
         if (RareBunCaptain(fallen)) kind = RareBunDrop(); else
         switch (fallen.Source.Role)
         {
@@ -158,6 +177,7 @@ public sealed partial class ArenaMatch
         var slot = (byte)_nextItem;
         for (var probe = 0; probe < ItemSlots && _itemLasting[slot] && _itemKind[slot] != 0; probe++)
             slot = (byte)((slot + 1) % ItemSlots);
+        if (slot == _practiceSealSlot && _itemKind[slot] != 0) return;
         _nextItem = (slot + 1) % ItemSlots;
         _itemKind[slot] = kind;
         _itemLasting[slot] = lasting;
@@ -179,6 +199,11 @@ public sealed partial class ArenaMatch
             Math.Abs(pickup.Z - _itemZ[slot]) > CampaignBattleRuntime.PickupReach)
             return;
         var kind = _itemKind[slot];
+        if (slot == _practiceSealSlot)
+        {
+            _practiceSealSlot = -1;
+            _practiceSealDue = _clock().AddSeconds(2.5);
+        }
         _itemKind[slot] = 0;
         if (SpawnedRoleEvents) BroadcastPickup(slot, participant, outbound); else
         foreach (var seat in PopulatedSeats(-1))

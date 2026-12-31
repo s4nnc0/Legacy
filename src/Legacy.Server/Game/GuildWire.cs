@@ -9,13 +9,21 @@ public static class GuildWire
 {
     public const ushort Result = 0x0A04, Formed = 0x0C01, Left = 0x0C02, Disbanded = 0x0C04, RosterAnswer = 0x0C05,
         Offer = 0x7101, Joined = 0x7102, Declined = 0x7103, Withdrawn = 0x7104, Block = 0x7105, Welcome = 0x7106,
-        MemberLeft = 0x710B, GuildEnded = 0x710C, InviteEnded = 0x710D, Decided = 0x7110, LoggedIn = 0x6A53, LoggedOut = 0x6A54;
+        MemberLeft = 0x710B, GuildEnded = 0x710C, InviteEnded = 0x710D, Decided = 0x7110, LoggedIn = 0x6A53, LoggedOut = 0x6A54,
+        ExpelDone = 0x0C06, Delegated = 0x0C07, Expelled = 0x7108, Dismissed = 0x7109, Appointed = 0x710A, NewMaster = 0x710E,
+        BodyName = 0x6829, TownLine = 0x6A51, RoomLine = 0x6A7F;
 
     /// <summary>The bytes of a member row before its state: id, flags, rank and 45 bytes the client's roster draws nothing from.</summary>
     private const int UndrawnBytes = 45;
 
     /// <summary>The kind of 7110 that belongs to the Disband task.</summary>
     private const byte DisbandKind = 1;
+
+    /// <summary>The kind of 7110 that belongs to the Expel task.</summary>
+    private const byte ExpelKind = 2;
+
+    /// <summary>The longest line of a member.</summary>
+    public const int LongestLine = 2 + 4 + 2 + TownChat.NameBytes + 1 + 2 + TownChat.TextBytes + 1;
 
     /// <summary>One row of 0C05.</summary>
     public sealed record Row(int Id, byte Rank, byte State, byte[] Name, ushort Origin, byte Status, byte Title);
@@ -54,6 +62,86 @@ public static class GuildWire
         writer.WriteInt32(0);
         writer.WriteByte(DisbandKind);
     });
+
+    /// <summary>7110 of kind 2, between the 0A04 and the 0C06 of an Expel.</summary>
+    public static byte[] BuildExpelDecided() => Build(Decided, static writer =>
+    {
+        writer.WriteInt32(0);
+        writer.WriteByte(ExpelKind);
+    });
+
+    /// <summary>0C06 [seq][0], behind its 0A04 and <see cref="BuildExpelDecided"/>.</summary>
+    public static byte[] BuildExpelDone(int sequence) => Build(ExpelDone, writer =>
+    {
+        writer.WriteInt32(sequence);
+        writer.WriteInt32(0);
+    });
+
+    /// <summary>
+    /// 0C07 [seq][0], alone: it ends the latch of its sequence itself, and a 0A04 before it would leave it none to match.
+    /// </summary>
+    public static byte[] BuildDelegated(int sequence) => Build(Delegated, writer =>
+    {
+        writer.WriteInt32(sequence);
+        writer.WriteInt32(0);
+    });
+
+    /// <summary>7108: the member of that id was expelled; the own entity 0x100 to the member itself.</summary>
+    public static byte[] BuildExpelled(int id, byte[] name, ushort origin) => Build(Expelled, writer =>
+    {
+        writer.WriteInt32(Positive(id));
+        WriteName(writer, name);
+        writer.WriteUInt16(Origin(origin));
+    });
+
+    /// <summary>7109, to the dismissed member alone: its rank is 3.</summary>
+    public static byte[] BuildDismissed() => Build(Dismissed, static _ => { });
+
+    /// <summary>710A, to the appointed member alone: its rank.</summary>
+    public static byte[] BuildAppointed(byte rank) => Build(Appointed, writer => writer.WriteByte(rank));
+
+    /// <summary>710E, to the new Master alone: whoever gets it holds the rank 1 from then on.</summary>
+    public static byte[] BuildNewMaster(byte[] formerMaster) => Build(NewMaster, writer =>
+    {
+        WriteName(writer, formerMaster);
+        writer.WriteByte(0);
+    });
+
+    /// <summary>6829: the name of the guild of a body, or none (null).</summary>
+    public static byte[] BuildBodyName(int body, string? guild) => Build(BodyName, writer =>
+    {
+        writer.WriteInt32(Positive(body));
+        if (guild is null)
+            writer.WriteByte(0);
+        else
+            WriteGuild(writer, guild);
+    });
+
+    public static byte[] BuildLine(bool room, int body, byte[] name, ushort origin, ReadOnlySpan<byte> text)
+    {
+        if (body != 0 && body is < ScenePresence.FirstEntityId or > ScenePresence.LastEntityId)
+            throw new ArgumentOutOfRangeException(nameof(body), "a line's body is 0 or one of the scene");
+        var end = text.IndexOf((byte)0);
+        var said = (end < 0 ? text : text[..end]).ToArray();
+        if (said.Length > TownChat.TextBytes)
+        {
+            var cut = TownChat.TextBytes;
+            while (cut > TownChat.TextBytes - 3 && (said[cut] & 0xC0) == 0x80)
+                cut--;
+            said = said[..((said[cut] & 0xC0) == 0x80 ? TownChat.TextBytes : cut)];
+        }
+        if (said.Length == 0)
+            throw new ArgumentOutOfRangeException(nameof(text), "a line has a text");
+        return Build(room ? RoomLine : TownLine, writer =>
+        {
+            writer.WriteInt32(body);
+            writer.WriteUInt16(0);
+            WriteName(writer, name);
+            writer.WriteUInt16(Origin(origin));
+            writer.WriteBytes(said);
+            writer.WriteByte(0);
+        });
+    }
 
     /// <summary>7105, the block of a member, or the empty one (id 0, 7 bytes) of a character without a guild.</summary>
     public static byte[] BuildBlock(int guildId, byte rank, string name) => Build(Block, writer => WriteBlock(writer, guildId, rank, name));
@@ -140,7 +228,7 @@ public static class GuildWire
     public static (byte[] Name, ushort Origin) LineOf(GuildMember member)
     {
         ArgumentNullException.ThrowIfNull(member);
-        return (PartyWire.Bare(Encoding.UTF8.GetBytes(member.Name)), Origin(unchecked((ushort)member.Origin)));
+        return (PartyWire.Bare(Encoding.UTF8.GetBytes(Login.CharacterNames.Wire(member.Name))), Origin(unchecked((ushort)member.Origin)));
     }
 
     private static void WriteBlock(NetworkPacketWriter writer, int guildId, byte rank, string name)

@@ -61,6 +61,8 @@ internal sealed partial class GameMatchLink : IGameMatchLink, IDisposable
         Placement = new GamePlacement(client, settings, () => _remote.Count, () => _pending.Count);
         Scheduler = new GameLaunchScheduler();
         _routes = LinkMatchRoutes.Install(client, this);
+        // testing.battleTell live: the tells into and out of the battles there (LinkTells.cs).
+        if (BattleTell.Live) LinkTells.InstallTown(client);
         client.Welcomed = Reconcile;
         client.RetireTick = CapTick;
     }
@@ -265,6 +267,8 @@ internal sealed partial class GameMatchLink : IGameMatchLink, IDisposable
     internal void Reconcile(Guid battleEpoch, IReadOnlyList<LiveEntry> live)
     {
         ArgumentNullException.ThrowIfNull(live);
+        // testing.battleTell live: the tells kept while the link was down (LinkTells.cs).
+        if (BattleTell.Live) BattleTell.LinkUp();
         var listed = new HashSet<Guid>();
         var revoked = 0;
         foreach (var entry in live)

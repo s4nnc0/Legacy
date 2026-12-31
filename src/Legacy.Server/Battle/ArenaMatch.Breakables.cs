@@ -246,7 +246,7 @@ public sealed partial class ArenaMatch
         var kinds = new List<byte>();
         if (treasure != 0)
             kinds.Add(treasure);
-        else if (target.Kind == JarKind && Roll(JarRoll) == 0)
+        else if (target.Kind == JarKind)
             kinds.Add(CampaignBattleRuntime.BunKind);
         else if (target.Kind == CrateKind)
             kinds.AddRange(CrateContents());

@@ -25,6 +25,16 @@ public static class NpcServiceProtocol
     {
         result = GameProtocolResult.None;
         if (packet.Length < 2) return false;
+        // The private gear-set commands must not reach the ordinary chat relay.
+        if (GearSets.TryProcess(session, packet, world, repository, out result) ||
+            PrivateChatCommands.TrySuppress(session, packet, out result))
+        {
+            // Shout normally acknowledges the sender with its own 0504; retain that acknowledgement, but do not call the shout relay.
+            if (BinaryPrimitives.ReadUInt16BigEndian(packet) == TownChat.ShoutRequest)
+                result = new([GameOutboundFrame.One(TownChat.BuildOwnShout(
+                    BinaryPrimitives.ReadInt32BigEndian(packet[2..]), packet[6..^1])), .. result.Frames]);
+            return true;
+        }
         CityNpcDiagnostics.Observe(session, packet, world);
         if (ScenePresence.TryProcess(session, packet, repository, out result))
             return true;

@@ -119,6 +119,35 @@ public sealed class GameProtocolProcessor
 
     public GameProtocolResult Process(GameSessionContext session, ReadOnlySpan<byte> packet)
     {
+        // FirstBattleReport and GuildTag may re-enter Process for their inner request.
+        var outer = !Legacy.Server.Game.Scenario.FirstBattleReport.Inside && !GuildTag.Inside;
+        var response = ProcessCore(session, packet);
+        if (outer && session.RemountOnSync && packet.Length >= 2 && session.PendingSceneKey == 0 &&
+            (GameOpcode)BinaryPrimitives.ReadUInt16BigEndian(packet) is GameOpcode.MovementFull or GameOpcode.MovementShort or GameOpcode.Heartbeat)
+        {
+            var animal = session.Lieutenants.MountTargetFor(session.CurrentSceneKey);
+            if (!session.MountForbidden && animal != 0 && session.Lieutenants.IsActiveInScene(animal, session.CurrentSceneKey))
+            {
+                session.RemountOnSync = false;
+                session.Mounted = true;
+                session.Riding.Position = session.LastPosition;
+                var attach = GameWireCodec.BuildMount(GameWireCodec.PlayerEntityId, animal,
+                    MountSpeed.Rule == Legacy.Server.Configuration.MountSpeedTestingRule.Run ? (ushort)84 : MountSpeed.MountField,
+                    session.LastPosition, 1);
+                response = new GameProtocolResult([.. response.Frames, GameOutboundFrame.One(attach)]);
+                ScenePresence.Remounted(session, GameProtocolResult.One(attach));
+                ConsoleLog.Info($"Game[{session.ConnectionId}] post-load remount {animal} in {session.CurrentSceneKey:X8}");
+            }
+        }
+        return outer && GearSets.Enabled
+            ? GearSets.WithStatus(session, packet, response, _world, _repository)
+            : response;
+    }
+
+    private GameProtocolResult ProcessCore(GameSessionContext session, ReadOnlySpan<byte> packet)
+    {
+        // testing.guildNames retail: the guild's name in every 03:0F of a player, behind everything that changes one (GuildTag); off: none.
+        if (GuildTag.On && !GuildTag.Inside) return GuildTag.Around(this, session, packet, _repository);
         if (Legacy.Server.Configuration.ProgressionRules.Retail && !Legacy.Server.Game.Scenario.FirstBattleReport.Inside) return Legacy.Server.Game.Scenario.HydrationWatch.Observe(session, packet, Legacy.Server.Game.Scenario.FirstBattleReport.Around(this, session, packet, _world, _repository, _weaponCatalog), _world); else
         if (Legacy.Server.Configuration.ProgressionRules.Retail && !Legacy.Server.Game.Scenario.FirstBattleReport.Inside) return Legacy.Server.Game.Scenario.FirstBattleReport.Around(this, session, packet, _world, _repository, _weaponCatalog); else
         if (Diagnostics.PacketLog.UnknownBounded) Diagnostics.PacketLog.Enter(session); else
@@ -332,12 +361,15 @@ public sealed class GameProtocolProcessor
         {
             session.AccountId = accountId;
             session.CharacterId = characterId;
+            GearSets.BeginLogin(session, gameReturn is null);
             // testing.progression retail: a character stored with the level-4 rows is given the Small House rows once
             // (Scenario.RetailHouse.Reseat).
             if (Legacy.Server.Configuration.ProgressionRules.Retail) Legacy.Server.Game.Scenario.RetailHouse.Reseat(_repository, accountId, characterId);
             session.LoginToken = token.ToArray();
             session.Lieutenants.Reset();
             session.Riding.Reset();
+            session.RemountOnSync = false;
+            session.VisitCamp = 0;
             CompanionAssignmentStore.Restore(session);
             session.ClickMenuOpen = false;
             session.FirstBattle.Reset();
@@ -468,6 +500,7 @@ public sealed class GameProtocolProcessor
             foreach (var motion in session.Lieutenants.InitialMotionPackets(session.Spawn, scene.Key))
                 packets.Add(motion);
         }
+        // Wait for a post-load report before attaching the local player.
         if (LieutenantHouse.TryBuildPlaceInZone(out var placeInZone))
             packets.Add(placeInZone);
         if (LieutenantHouse.TryBuildLieutenantRecord(out var lieutenantRecord))
@@ -559,7 +592,7 @@ public sealed class GameProtocolProcessor
             return GameProtocolResult.None;
 
         var mount = session.Lieutenants.MountTargetFor(session.CurrentSceneKey);
-        if (session.PendingSceneKey != 0 || mount == 0 ||
+        if (session.PendingSceneKey != 0 || session.MountForbidden || mount == 0 ||
             !session.Lieutenants.IsActiveInScene(mount, session.CurrentSceneKey) ||
             !session.Lieutenants.IsRidingLieutenant(mount))
         {
@@ -569,6 +602,7 @@ public sealed class GameProtocolProcessor
         }
 
         var mode = session.Mounted ? (byte)0 : (byte)1;
+        session.RemountOnSync = false;
         session.Mounted = !session.Mounted;
         // Boarding sends the animal's pose; dismounting sends the player's.
         session.LastPosition = at;
@@ -1124,6 +1158,9 @@ public sealed class GameProtocolProcessor
                 $"[trace] scene task {taskId} requested data (mode {interactionMode}, target 0x{target:X8}).");
             return GameProtocolResult.None;
         }
+        if (interactionMode == 0 && (taskId is WardrobeWireCodec.TaskId or ArmoryWireCodec.TaskId) &&
+            GearCloset.Portable(session, _world, target))
+            interactionMode = ArmoryWireCodec.InteractionMode;
         return taskId switch
         {
             WardrobeWireCodec.TaskId => ProcessWardrobeTaskData(
@@ -1535,6 +1572,9 @@ public sealed class GameProtocolProcessor
              reader.Remaining != payloadLength ||
              !reader.TryReadBytes(payloadLength, out payload)))
             throw new InvalidDataException("Scene-task action selection is invalid.");
+        if (interactionMode == 0 && (taskId is WardrobeWireCodec.TaskId or ArmoryWireCodec.TaskId) &&
+            GearCloset.Portable(session, _world, target))
+            interactionMode = ArmoryWireCodec.InteractionMode;
         return taskId switch
         {
             // testing.displaySettings saved: task 27 keeps the nine settings bytes (ClientDisplaySettings); nameOnly: -1.
@@ -2368,6 +2408,7 @@ public sealed class GameProtocolProcessor
         Character character,
         int target)
     {
+        if (GearCloset.Portable(session, _world, target)) return true;
         var slot = target & 0x00FFFFFF;
         var scene = CurrentScene(session);
         // testing.tailorGearPreview off and testing.progression off: a placed template 3 only (ClickMenu.HouseVariants).
@@ -2387,6 +2428,7 @@ public sealed class GameProtocolProcessor
         Character character,
         int target)
     {
+        if (GearCloset.Portable(session, _world, target)) return true;
         var slot = target & 0x00FFFFFF;
         var scene = CurrentScene(session);
         return (target & unchecked((int)0xFF000000)) == 0x01000000 &&
@@ -2461,12 +2503,46 @@ public sealed class GameProtocolProcessor
         // Each force owns its own copy of the plazas, taverns, Market, Courtyard, Office and Guild Room.
         if (!_world.TryGetRoute(source.Id, target, out var route))
             return GameProtocolResult.One(acknowledgement);
-        var destinationId = ForceCity.Resolve(route.To, character.Force);
+        var visiting = session.VisitCamp is >= 1 and <= 3 && session.VisitCamp != CityForceRecords.CampOf(character.Force);
+        var zone = route.To;
+        if (visiting)
+        {
+            if (zone.StartsWith("wei-", StringComparison.Ordinal) || zone.StartsWith("shu-", StringComparison.Ordinal))
+                zone = zone[4..];
+            if (zone is not ("west-plaza" or "central-plaza" or "east-plaza" or "west-tavern" or "central-tavern"
+                or "east-tavern" or "market" or "courtyard" or "office")) return GameProtocolResult.One(acknowledgement);
+        }
+        var destinationId = ForceCity.Resolve(zone, visiting ? session.VisitCamp : character.Force);
+        // One tavern for the whole town: every tavern door opens it and its door leads back to the plaza one came from.
+        var oneTavern = !Legacy.Server.Configuration.ProgressionRules.Retail;
+        var entering = oneTavern && CityArrivals.DoorFor(destinationId) == ArrivalDoor.Tavern;
+        var leaving = oneTavern && !entering && source.Id == "shu-west-tavern";
+        if (entering)
+        {
+            if (CityArrivals.DoorFor(source.Id) is ArrivalDoor.WestPlaza or ArrivalDoor.CentralPlaza or ArrivalDoor.EastPlaza)
+                session.TavernReturn = (character.Id, source.Id);
+            else
+                session.TavernReturn = null;
+            destinationId = "shu-west-tavern";
+        }
+        else if (leaving)
+        {
+            if (target == 0x03050000)
+                destinationId = session.TavernReturn is { } origin && origin.Character == character.Id
+                    ? origin.Plaza : ForceCity.Resolve("west-plaza", character.Force);
+            else if (target == 0x03050001 && !visiting)
+                destinationId = ForceCity.Resolve("guild-room", character.Force);
+        }
         if (!_world.TryGetScene(destinationId, out var destination))
             return GameProtocolResult.One(acknowledgement);
         var arrival = destinationId == route.To
             ? route.SpawnOverride ?? destination.Spawn
             : destination.Spawn;
+        if (entering && CityArrivals.TryGet(destination.Key, ArrivalDoor.WestPlaza, out var inside))
+            arrival = CityArrivals.SpawnOf(inside);
+        if (leaving && target == 0x03050000 &&
+            CityArrivals.TryGet(destination.Key, ArrivalDoor.Tavern, out var outside))
+            arrival = CityArrivals.SpawnOf(outside);
         StageScene(session, destination, arrival);
         return new GameProtocolResult([
             GameOutboundFrame.One(GameWireCodec.BuildSceneTransition(
@@ -2885,6 +2961,9 @@ public sealed class GameProtocolProcessor
         session.Lieutenants.ClearFarewell();
         session.ClickMenuOpen = false;
         session.CurrentSceneKey = scene.Key;
+        session.MountForbidden = scene.Kind is SceneKind.House or SceneKind.BattlePreparation or SceneKind.NativeBattleRoom
+            or SceneKind.NativeBattleResults or SceneKind.QuestRoom || CityArrivals.DoorFor(scene.Id) == ArrivalDoor.Tavern;
+        session.RemountOnSync = !session.MountForbidden && (session.Mounted || session.RemountOnSync);
         session.Riding.ClearBody();
         session.PendingSceneKey = 0;
         session.PendingSpawn = null;

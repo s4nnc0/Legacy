@@ -94,6 +94,11 @@ public sealed class BattleSessionContext
     public bool HasTutorialTimedOut => Legacy.Server.Configuration.ProgressionRules.Retail && Mission is not null ? false : Campaign is null && Phase == BattleSessionPhase.Active && !_victoryAchievedAt.HasValue &&
         (Mission?.HasTimedOut == true || RemainingTutorialTime == TimeSpan.Zero);
 
+    /// <summary>
+    /// testing.battleTell live: the place of this connection once its client has appeared in the battle (Game.BattleTell).
+    /// </summary>
+    internal Game.BattleTellSeat? TellSeat { get; set; }
+
     /// <summary>The Campaign battle this session plays, or null for the tutorial.</summary>
     public CampaignBattlePlan? Campaign { get; private set; }
 

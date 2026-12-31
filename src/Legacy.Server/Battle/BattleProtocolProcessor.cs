@@ -310,6 +310,8 @@ public sealed class BattleProtocolProcessor
         {
             return BattleProtocolResult.None;
         }
+        // testing.battleTell live: a battle of one player's first report and what it wrote to itself (Game.BattleTell.Seats.cs).
+        if (BattleTell.Live) BattleTell.HeardAlone(session, payload, _repository);
         // testing.progression retail: a quest battle's world events (Battle.Scenario.QuestBattle).
         if (Legacy.Server.Configuration.ProgressionRules.Retail && Scenario.QuestBattle.TryGet(session, out var questWorld)) return Scenario.QuestBattle.World(session, questWorld, sequence, observations, payload, acknowledge, _gameReturns, _repository);
         var responses = new List<byte[]>();

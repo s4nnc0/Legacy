@@ -74,6 +74,9 @@ public static class ServerStatics
         if (options.Testing.Cooking != CookingTestingRule.Off) CookingRules.Load(options.ClientRoot);
         GearStats.Load(options.ClientRoot);
         ArenaProtocol.UseGearRule(options.Testing.GearStats);
+        // Only the town chooses the profile at launch.
+        if (role == ServerRole.Game)
+            GearSets.Configure(options, gear);
         ArenaMatch.UseServerItemRule(options.Testing.ServerItems);
         PreparationItemLoans.Use(options.Testing.ItemLoans);
         ConsoleLog.Info(PreparationItemLoans.Describe());

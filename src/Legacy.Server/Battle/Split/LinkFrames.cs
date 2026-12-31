@@ -69,6 +69,8 @@ internal static class LinkFrames
     /// <summary>Writes the sequence number into an encoded frame (the writer numbers frames in the order it sends them).</summary>
     public static void Stamp(byte[] frame, ulong seq) => BinaryPrimitives.WriteUInt64BigEndian(frame.AsSpan(PrefixLength + 1), seq);
 
+    public static LinkType TypeOf(byte[] frame) => (LinkType)frame[PrefixLength];
+
     /// <summary>One frame of an authenticated link; the socket's receive timeout bounds every wait.</summary>
     public static LinkFrame Read(Stream stream, int limit = MaximumLength)
     {

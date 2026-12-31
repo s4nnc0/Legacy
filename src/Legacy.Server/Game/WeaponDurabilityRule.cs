@@ -20,7 +20,8 @@ public static class WeaponDurabilityRule
             return instance;
         var elemental = instance.ElementType != 0 ? WeaponInstance.MaximumDurability : instance.ElementalDurability;
         // Wear shows the saved durability; a stored 0 is a copy that never wore (WeaponWear.DurabilityOf).
-        var temper = _rule == WeaponDurabilityTestingRule.Wear ? (byte)WeaponWear.DurabilityOf(instance) : WeaponInstance.MaximumDurability;
+        var temper = instance.ChiDegraded ? (byte)0 :
+            _rule == WeaponDurabilityTestingRule.Wear ? (byte)WeaponWear.DurabilityOf(instance) : WeaponInstance.MaximumDurability;
         return instance.TemperDurability == temper && instance.ElementalDurability == elemental
             ? instance
             : instance with { TemperDurability = temper, ElementalDurability = elemental };

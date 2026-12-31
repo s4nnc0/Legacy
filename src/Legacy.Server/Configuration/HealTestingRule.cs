@@ -11,7 +11,7 @@ public enum HealTestingRule
 {
     None = 0,
 
-    /// <summary>A player in a base of its team.</summary>
+    /// <summary>Every two seconds, players in friendly bases recover maximum Life × intact urns × base factor / 320.</summary>
     Bases = 1,
 
     /// <summary>

@@ -198,6 +198,8 @@ public sealed class BattleService : TcpService
                         var result = _processor.Process(session, packet);
                         if (connectionEnd is not null) connectionEnd.Packet(packet.Length >= 2 ? BinaryPrimitives.ReadUInt16BigEndian(packet) : (ushort)0);
                         if (worldReports is not null) worldReports.Count(packet, result.Packets.Count);
+                        if (retirement is null && session.Admission is { } onlineAdmission)
+                            Runtime.OnlinePopulation.BattleAdmitted(clientId, onlineAdmission.AccountId);
                         if (Runtime.OnlinePlayers.Active && retirement is null && session.Admission is not null) Runtime.OnlinePlayers.BattleAdmitted(session);
                         if (retirement is null && session.Admission is not null) Transport.PreAuthDeadline.Authenticated(Transport.PreAuthService.Battle, clientId, connectionCancellation);
                         if (retirement is null && session.Admission is { } admission)
@@ -227,8 +229,11 @@ public sealed class BattleService : TcpService
         {
             if (worldReports is not null) worldReports.Log(clientId);
             if (connectionEnd is not null) connectionEnd.Close(connectionCancellation.IsCancellationRequested);
+            Runtime.OnlinePopulation.BattleClosed(clientId);
             if (Runtime.OnlinePlayers.Active) Runtime.OnlinePlayers.BattleClosed(session);
             pushes?.Dispose();
+            // testing.battleTell live: the place of this connection in its battle ends (Game.BattleTell.Seats.cs).
+            if (BattleTell.Live) BattleTell.SeatClosed(session);
             wire?.Close();
             retirement?.Dispose();
             connectionCancellation.Cancel();

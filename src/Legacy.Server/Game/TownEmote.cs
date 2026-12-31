@@ -10,7 +10,7 @@ using Legacy.Server.Protocol;
 namespace Legacy.Server.Game;
 
 /// <summary><see cref="EmotesTestingRule"/>: the emotes of a town (/bow, /wave, /sit and the others).</summary>
-public static class TownEmote
+public static partial class TownEmote
 {
     /// <summary>The emote of the town's chat box and the action of the own body.</summary>
     public const ushort EmoteRequest = 0x0502, ActionRequest = 0x030E;
@@ -30,7 +30,7 @@ public static class TownEmote
 
     public const ushort FreeText = 0x0D;
 
-    /// <summary>/trick: its action follows the lieutenant beside the speaker; not served.</summary>
+    /// <summary>/trick: its action follows the lieutenant beside the speaker; under all, <see cref="TrickServed"/>.</summary>
     public const ushort Trick = 0x39;
 
     /// <summary>
@@ -108,6 +108,11 @@ public static class TownEmote
     /// </summary>
     internal static readonly byte[] SeatActions = [0x04, 0x26, 0x31];
 
+    /// <summary>
+    /// The actions of the own body beside its animal in /trick: class 4 0x9D, class 7 0x2F; class 8 plays 0x3E, the one of guts.
+    /// </summary>
+    internal static readonly byte[] TrickActions = [0x9D, 0x2F];
+
     private static readonly FrozenSet<ushort> NaturalIds = Ids(special: false), AllIds = Ids(special: true);
     private static readonly FrozenSet<byte> NaturalActions = Actions(special: false), AllActions = Actions(special: true);
 
@@ -161,10 +166,10 @@ public static class TownEmote
         ? "Emotes: Off (0502 and 030E reach no handler and are swallowed)."
         : $"Emotes: {_rule} (0502 of a character in a town: 6A02 back for its own body 0x100 with result 0, and to every other " +
           "body of its Generic scene with its peer id, the bare name, prefix 0, the target and the text cut at 0x21C; emotes " +
-          (_rule == EmotesTestingRule.All ? "0x0E..0x40 but 0x39 (trick)" : "0x0E..0x29 and 0x2D, not the special ones") +
+          (_rule == EmotesTestingRule.All ? "0x0E..0x40, 0x39 (trick) only with an animal lieutenant beside the speaker," : "0x0E..0x29 and 0x2D, not the special ones") +
           " and 0x0D with a text; 0x0E, 0x2C and 0x2D that are not served: 6A02 with result -1 to the speaker alone; " +
           $"030E: 681A with its peer id to the same bodies for {ActionsOf(_rule).Count} actions, those of " +
-          "the emotes and the seats 4, 0x26 and 0x31; in the House the echo alone; a blocked player does not hear the line and " +
+          "the emotes and the seats 4, 0x26 and 0x31; 0577 of a member of a room: 6A77 back and to the others of its team; in the House the echo alone; a blocked player does not hear the line and " +
           $"sees the action; at most {LinesAtOnce} emotes at once and one more every {LineMilliseconds} ms, {ActionsAtOnce} " +
           $"actions at once and one more every {ActionMilliseconds} ms for a connection; one \"Emotes\" line every " +
           $"{Window.TotalSeconds:0} s with emotes).";
@@ -185,9 +190,11 @@ public static class TownEmote
         if (rule == EmotesTestingRule.Off || packet.Length < 2)
             return false;
         var opcode = BinaryPrimitives.ReadUInt16BigEndian(packet);
-        if (opcode is not (EmoteRequest or ActionRequest))
+        if (opcode is not (EmoteRequest or ActionRequest or RoomEmoteRequest))
             return false;
         ArgumentNullException.ThrowIfNull(repository);
+        if (opcode == RoomEmoteRequest)
+            return SayInRoom(session, packet, rule, repository, ref result);
         if (!ScenePresence.Enabled || session.AccountId <= 0 || session.CharacterId <= 0)
             return false;
         if (opcode == EmoteRequest)
@@ -208,7 +215,7 @@ public static class TownEmote
         }
         target = Whole(target, TextBytes);
         text = Whole(text, TextBytes);
-        if (emote == FreeText ? text.IsEmpty : !IdsOf(rule).Contains(emote))
+        if (emote == FreeText ? text.IsEmpty : emote == Trick ? !TrickServed(session, rule, target) : !IdsOf(rule).Contains(emote))
         {
             Refused(session, EmoteRequest, $"emote 0x{emote:X2} is not served ({rule})");
             result = NotServed(emote);
@@ -227,7 +234,7 @@ public static class TownEmote
             result = NotServed(emote);
             return;
         }
-        var name = Encoding.UTF8.GetBytes(character.Name);
+        var name = Encoding.UTF8.GetBytes(Login.CharacterNames.Wire(character.Name));
         var line = BuildHeard(GameWireCodec.PlayerEntityId, emote, name, target, text);
         // testing.communicationSettings retail: Contact of each listener decides, with the block list when it is on, as a say.
         if (CommunicationSettings.On)
@@ -294,7 +301,7 @@ public static class TownEmote
     {
         if (entityId != GameWireCodec.PlayerEntityId && entityId is < ScenePresence.FirstEntityId or > ScenePresence.LastEntityId)
             throw new ArgumentOutOfRangeException(nameof(entityId));
-        if (emote != FreeText && !AllIds.Contains(emote))
+        if (emote is not (FreeText or Trick) && !AllIds.Contains(emote))
             throw new ArgumentOutOfRangeException(nameof(emote));
         var writer = new NetworkPacketWriter();
         writer.WriteUInt16(EmoteHeard);
@@ -376,7 +383,7 @@ public static class TownEmote
         Table.Where(emote => special || !emote.Special).Select(emote => emote.Id).ToFrozenSet();
 
     private static FrozenSet<byte> Actions(bool special) =>
-        Table.Where(emote => special || !emote.Special).Select(emote => emote.Action).Concat(SeatActions).ToFrozenSet();
+        Table.Where(emote => special || !emote.Special).Select(emote => emote.Action).Concat(SeatActions).Concat(special ? TrickActions : []).ToFrozenSet();
 
     private static void Refused(GameSessionContext session, ushort opcode, string why)
     {

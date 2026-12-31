@@ -12,4 +12,7 @@ public enum GuardEchoTestingRule
     OneSecond,
 
     HalfSecond,
+
+    /// <summary>0.35 s: a faster charge-block activation.</summary>
+    Fast,
 }

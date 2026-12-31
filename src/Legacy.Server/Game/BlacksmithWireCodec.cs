@@ -75,7 +75,7 @@ public static class BlacksmithWireCodec
     }
 
     public static byte[] BuildTemperResult(int sequence, ushort task, long goldAfter, ArmoryRosterEntry updated, ushort stat,
-        bool special)
+        bool special, bool speedSpecial = false)
     {
         var writer = new NetworkPacketWriter();
         GameWireCodec.WriteOpcode(writer, GameOpcode.SceneTaskAction);
@@ -88,7 +88,7 @@ public static class BlacksmithWireCodec
         writer.WriteBytes(ArmoryWireCodec.BuildRecord(1, updated).AsSpan(1));
         writer.WriteUInt16(stat);
         writer.WriteByte(special ? (byte)1 : (byte)0);
-        writer.WriteByte(0);
+        writer.WriteByte(speedSpecial ? (byte)1 : (byte)0);
         return writer.ToArray();
     }
 

@@ -31,7 +31,9 @@ public static partial class ArenaProtocol
         return loadout with { Gear = gear, Resist = resist };
     }
 
-    internal static GearStatLine GearOf(ParticipantLoadout loadout) => GearStats.Sum(Worn(loadout));
+    // A profile replaces (never stacks with) the catalog's seven additive stats.
+    internal static GearStatLine GearOf(ParticipantLoadout loadout) =>
+        GearSets.TryEffective(loadout.Character, out var set) ? set.Total : GearStats.Sum(Worn(loadout));
 
     private static ushort[] Worn(ParticipantLoadout loadout)
     {

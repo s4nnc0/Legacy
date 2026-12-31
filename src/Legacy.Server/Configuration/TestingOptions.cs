@@ -252,6 +252,8 @@ public sealed record TestingOptions
     /// <summary>Which team a Mock Battle joiner takes; fewest: side byte 0 only, the team with fewer players.</summary>
     public MockSidesTestingRule MockSides { get; init; } = MockSidesTestingRule.Fewest;
 
+    public bool UniversalMockBattles { get; init; }
+
     /// <summary>When an Arena, Melee or Mock Battle room counts down; bothTeams: a player in each team.</summary>
     public RoomStartTestingRule RoomStart { get; init; } = RoomStartTestingRule.BothTeams;
 
@@ -554,6 +556,9 @@ public sealed record TestingOptions
     /// </summary>
     public OwnerEventsTestingRule OwnerEvents { get; init; } = OwnerEventsTestingRule.All;
 
+    /// <summary>Who owns the NPC groups of a client that has gone silent (<see cref="SilentOwnerTestingRule"/>); keep: it does.</summary>
+    public SilentOwnerTestingRule SilentOwner { get; init; } = SilentOwnerTestingRule.Keep;
+
     /// <summary>When event 38 may reach a seat for a role (<see cref="RoleEventsTestingRule"/>); legacy: any connected seat.</summary>
     public RoleEventsTestingRule RoleEvents { get; init; } = RoleEventsTestingRule.Legacy;
 
@@ -608,6 +613,9 @@ public sealed record TestingOptions
     public LieutenantSkillsTestingRule LieutenantSkills { get; init; } = LieutenantSkillsTestingRule.Off;
 
     public MatchClockTestingRule MatchClock { get; init; } = MatchClockTestingRule.Stop;
+
+    /// <summary>How often the clock of a PvP battle looks at it (<see cref="BattleTickTestingRule"/>); four: every 250 ms.</summary>
+    public BattleTickTestingRule BattleTick { get; init; } = BattleTickTestingRule.Four;
 
     /// <summary>
     /// Whether the bomb of Iron Rod's Jump Charge (attack 214) that a teammate's own client reports takes its Life
@@ -797,6 +805,17 @@ public sealed record TestingOptions
     /// unique.
     /// </summary>
     public SameNameTestingRule SameName { get; init; } = SameNameTestingRule.Off;
+
+    /// <summary>
+    /// The length and letters of a character's name (<see cref="CharacterNamesTestingRule"/>); bytes30: 1..30 bytes, sent whole.
+    /// </summary>
+    public CharacterNamesTestingRule CharacterNames { get; init; } = CharacterNamesTestingRule.Bytes30;
+
+    /// <summary>
+    /// The look, origin and force of a new character, and what is sent for a stored one (<see cref="CreationValidationTestingRule"/>); off:
+    /// as they come.
+    /// </summary>
+    public CreationValidationTestingRule CreationValidation { get; init; } = CreationValidationTestingRule.Off;
 
     /// <summary>
     /// What a Game connection may send before its login (<see cref="PreAuthSceneTestingRule"/>); off: every packet runs its handler.
@@ -1119,6 +1138,9 @@ public sealed record TestingOptions
 
     /// <summary>Create Guild at a general (<see cref="GuildCreationTestingRule"/>); off: refused.</summary>
     public GuildCreationTestingRule GuildCreation { get; init; } = GuildCreationTestingRule.Off;
+
+    /// <summary>The guild's name on a member's body (<see cref="GuildNamesTestingRule"/>); off: none.</summary>
+    public GuildNamesTestingRule GuildNames { get; init; } = GuildNamesTestingRule.Off;
 
     /// <summary>
     /// The pages of Main Commands, Situation and the Force rows (<see cref="MainCommandsTestingRule"/>); off: result 0 and no window.

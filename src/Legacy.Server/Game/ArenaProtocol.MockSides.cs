@@ -35,7 +35,7 @@ public static partial class ArenaProtocol
     /// <summary>
     /// An 0805 of the Clerk's Mock Battle under <see cref="MockSidesTestingRule.Chosen"/>; never Melee, Quick Melee or the Arena.
     /// </summary>
-    private static bool MockSidesChosen(PvpKind kind) => kind == PvpKind.Mock && _mockSides == MockSidesTestingRule.Chosen;
+    private static bool MockSidesChosen(PvpKind kind) => kind == PvpKind.Mock && (UniversalMockBattles || _mockSides == MockSidesTestingRule.Chosen);
 
     /// <summary>
     /// The side byte of a Mock Battle 0805 under <see cref="MockSidesTestingRule.Chosen"/>: 0 or 1 is the team, and the byte is taken out

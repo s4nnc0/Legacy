@@ -231,14 +231,14 @@ public static partial class SpoilsReport
     private static void WriteRow(Span<byte> row, ReportContent content)
     {
         var written = 0;
-        foreach (var rune in (content.Name ?? "").EnumerateRunes())
+        foreach (var rune in Login.CharacterNames.Wire(content.Name ?? "").EnumerateRunes())
         {
             if (written + rune.Utf8SequenceLength >= FirstBattleReport.RowNameLength)
                 break;
             written += rune.EncodeToUtf8(row[written..]);
         }
         BinaryPrimitives.WriteInt32BigEndian(row[FirstBattleReport.RowIdAt..], content.CharacterId);
-        BinaryPrimitives.WriteInt16BigEndian(row[FirstBattleReport.RowOriginAt..], content.Origin);
+        BinaryPrimitives.WriteInt16BigEndian(row[FirstBattleReport.RowOriginAt..], SafeLook.Origin(content.Origin));
         BinaryPrimitives.WriteUInt16BigEndian(row[FirstBattleReport.RowKnockoutsAt..], content.Knockouts);
         row[FirstBattleReport.RowKnockoutsAt + 2] = 0;
         row[FirstBattleReport.RowKnockoutsAt + 3] = content.Withdrawals;

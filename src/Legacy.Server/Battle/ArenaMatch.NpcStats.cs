@@ -92,7 +92,13 @@ public sealed partial class ArenaMatch
     {
         var none = new NpcStatGroup(-1, 0, 0, -1, -1);
         int force = team <= 1 ? forces[team] : team == 2 ? NeutralForce : 0;
-        if (!NpcModelsOf(prototype, out var leader, out var member) || !NpcStatTable.IsForceModel(leader))
+        if (!NpcModelsOf(prototype, out var leader, out var member))
+            return none;
+        // Practice Lu Bu uses the dedicated non-Force selector 0x66 (stat row 50).
+        if (prototype == 104 && leader == 0x66 &&
+            NpcStatTable.TryGetRow(50, out var practiceAttack, out var practiceDefense, out var practiceSet))
+            return new NpcStatGroup(50, practiceAttack, practiceDefense, practiceSet, -1);
+        if (!NpcStatTable.IsForceModel(leader))
             return none;
         var row = NpcStatTable.RowOf(leader, force);
         if (!NpcStatTable.TryGetRow(row, out var attack, out var defense, out var leaderSet))

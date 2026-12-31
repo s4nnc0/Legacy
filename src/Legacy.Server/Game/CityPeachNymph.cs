@@ -14,7 +14,7 @@ public static class CityPeachNymph
     public const byte PeachGardenForce = 30;
     public const string PeachGardenArrival = "peach-garden-central-plaza";
 
-    private sealed record Offer(WorldSnapshot World, int Account, int Character, int Scene, int Nymph, byte Destination);
+    private sealed record Offer(WorldSnapshot World, int Account, int Character, int Scene, int Nymph, byte[] Destinations);
 
     private static readonly ConditionalWeakTable<GameSessionContext, Offer> Offers = new();
 
@@ -44,8 +44,19 @@ public static class CityPeachNymph
             var destination = IsPeachGarden(session.CurrentSceneKey) ? character.Force : PeachGardenForce;
             // testing.progression retail: below Lt.
             if (Legacy.Server.Configuration.ProgressionRules.Retail && destination == PeachGardenForce && Legacy.Server.Game.Scenario.RetailPeachNymph.Below(repository, session)) { Offers.Remove(session); result = GameProtocolResult.One(Legacy.Server.Game.Scenario.RetailPeachNymph.BuildRefused(sequence, destination)); ConsoleLog.Info($"Game[{session.ConnectionId}] Peach Nymph 0x{target:X8} (retail): below Lt. Colonel, the Peach Garden row not enabled (reason {Legacy.Server.Game.Scenario.RetailPeachNymph.RankReason})."); return true; }
-            Offers.AddOrUpdate(session, new Offer(world, session.AccountId, session.CharacterId, session.CurrentSceneKey, target, destination));
-            result = GameProtocolResult.One(BuildDestinations(sequence, destination));
+            var destinations = new List<byte> { destination };
+            if (!Legacy.Server.Configuration.ProgressionRules.Retail && !Legacy.Server.Game.Scenario.ScenarioTen.Active)
+            {
+                var current = (session.CurrentSceneKey >> 8) & 255;
+                if (destination != PeachGardenForce) destinations[0] = CityForceRecords.CampOf(character.Force);
+                for (byte camp = 1; camp <= 3; camp++)
+                    if (camp != current && !destinations.Contains(camp) &&
+                        world.TryGetScene(ForceCity.Resolve("west-plaza", camp), out var west) && ((west.Key >> 8) & 255) == camp)
+                        destinations.Add(camp);
+            }
+            var offered = destinations.ToArray();
+            Offers.AddOrUpdate(session, new Offer(world, session.AccountId, session.CharacterId, session.CurrentSceneKey, target, offered));
+            result = GameProtocolResult.One(BuildDestinations(sequence, offered));
             ConsoleLog.Info($"Game[{session.ConnectionId}] Peach Nymph 0x{target:X8}: Teleport list, destination {destination}.");
             return true;
         }
@@ -53,11 +64,11 @@ public static class CityPeachNymph
             BinaryPrimitives.ReadUInt16BigEndian(packet[13..]) != 1 || !Offers.TryGetValue(session, out var offer))
             return false;
         if (!ReferenceEquals(offer.World, world) || offer.Account != session.AccountId || offer.Character != session.CharacterId ||
-            offer.Scene != session.CurrentSceneKey || offer.Nymph != target || packet[15] != offer.Destination || session.PendingSceneKey != 0)
+            offer.Scene != session.CurrentSceneKey || offer.Nymph != target || !offer.Destinations.Contains(packet[15]) || session.PendingSceneKey != 0)
             return false;
         Offers.Remove(session);
         var who = repository.GetCharacter(session.AccountId, session.CharacterId);
-        if (who is null || !TryDestination(world, who.Force, offer.Destination, out var scene, out var spawn))
+        if (who is null || !TryDestination(world, who.Force, packet[15], out var scene, out var spawn))
             return false;
         session.Lieutenants.ClearFarewell();
         session.ClickMenuOpen = false;
@@ -82,23 +93,26 @@ public static class CityPeachNymph
             spawn = scene.Spawn;
             return true;
         }
-        if (!world.TryGetScene(ForceCity.Resolve("west-plaza", force), out scene)) return false;
+        if (!world.TryGetScene(ForceCity.Resolve("west-plaza", destination is >= 1 and <= 3 ? destination : force), out scene)) return false;
         spawn = CityArrivals.TryGet(scene.Key, ArrivalDoor.Quarters, out var arrival) ? CityArrivals.SpawnOf(arrival) : scene.Spawn;
         return true;
     }
 
-    public static byte[] BuildDestinations(int sequence, byte destination)
+    public static byte[] BuildDestinations(int sequence, params byte[] destinations)
     {
         var writer = new NetworkPacketWriter();
         GameWireCodec.WriteOpcode(writer, GameOpcode.SceneTaskData);
         writer.WriteInt32(sequence);
         writer.WriteInt32(0);
         writer.WriteUInt16(Teleport);
-        writer.WriteByte(1);
-        writer.WriteByte(destination);
-        writer.WriteByte(0);
-        writer.WriteByte(1);
-        writer.WriteUInt32(0);
+        writer.WriteByte((byte)destinations.Length);
+        foreach (var destination in destinations)
+        {
+            writer.WriteByte(destination);
+            writer.WriteByte(0);
+            writer.WriteByte(1);
+            writer.WriteUInt32(0);
+        }
         writer.WriteBytes(new byte[30 * 5]);
         return writer.ToArray();
     }

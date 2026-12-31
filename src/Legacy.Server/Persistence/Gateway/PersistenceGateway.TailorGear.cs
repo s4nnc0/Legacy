@@ -17,14 +17,14 @@ public sealed partial class PersistenceGateway
             _ => throw new InvalidOperationException("Storage does not support owned Tailor gear."),
         };
 
-    internal TailorGearStore.Result BuyTailorGear(CharacterProgressIdentity identity, ushort id, ClientGearCatalog catalog)
+    internal TailorGearStore.Result BuyTailorGear(CharacterProgressIdentity identity, ushort id, ClientGearCatalog catalog, uint price)
     {
         Admit();
         using var request = Barrier(identity.CharacterId);
         try
         {
             return Trade(nameof(BuyTailorGear), identity.CharacterId,
-                () => TailorGearStore.Buy(_inner, identity, id, catalog));
+                () => TailorGearStore.Take(_inner, identity, id, catalog, price));
         }
         finally
         {

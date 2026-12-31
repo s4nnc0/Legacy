@@ -8,6 +8,7 @@ namespace Legacy.Server.Game;
 public static class ForgeWireCodec
 {
     public const ushort AddElementTask = 291;
+    public const ushort ChiTask = 454; // Own-house native Chi task; 455 is communal
     public const ushort OreTask = 292;
     public const int ListHeaderLength = 14;
     public const int EmptyListLength = 68;

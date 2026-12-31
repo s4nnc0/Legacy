@@ -46,6 +46,9 @@ public sealed partial class JsonGameRepository
     internal GuildResult DisbandGuild(FriendKey master, TimeSpan wait) =>
         WriteGuild(master, wait, (guilds, character, _, _) => GuildLedger.Disband(guilds, character.Id));
 
+    internal GuildResult ChangeGuildMember(FriendKey actor, int target, GuildStep step, byte rank, TimeSpan wait) =>
+        WriteGuild(actor, wait, (guilds, character, _, _) => GuildLedger.Member(guilds, character.Id, target, step, rank));
+
     internal bool WaitsForGuild(FriendKey key, TimeSpan wait)
     {
         lock (_gate)

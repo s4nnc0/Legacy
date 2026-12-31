@@ -107,8 +107,16 @@ public static class HouseLoom
     }
 
     /// <summary>The rows of the five groups.</summary>
-    internal static ushort[][] RowsOf(Character character)
+    internal static ushort[][] RowsOf(Character character) => WardrobeRows(character, null);
+
+    internal static ushort[][] WardrobeRows(Character character, IGameRepository? repository)
     {
+        if (repository is not null && TailorGearStore.Active(repository))
+        {
+            var owned = GearCloset.OwnedRows(character, repository, 0);
+            owned[LoomWireCodec.CapeGroup] = [];
+            return owned;
+        }
         var worn = WardrobeWireCodec.EquipmentInWireOrder(character);
         var catalog = LoomRules.Catalog;
         for (var group = 0; group < worn.Length; group++)
@@ -159,17 +167,18 @@ public static class HouseLoom
                 : "the client's gear file is not loaded");
             return true;
         }
+        ushort[][] rows;
         IReadOnlyList<GearCraftLine> saved;
         try
         {
+            rows = HouseLoom.WardrobeRows(character, repository);
             saved = GearCraftStore.Of(repository, session.AccountId, session.CharacterId);
         }
-        catch (Exception failure) when (failure is IOException or InvalidDataException or TimeoutException)
+        catch (Exception failure) when (failure is IOException or InvalidDataException or UnauthorizedAccessException or TimeoutException)
         {
             result = Refuse(session, GameOpcode.SceneTaskData, sequence, $"the Loom lines were not read ({failure.GetType().Name})");
             return true;
         }
-        var rows = RowsOf(character);
         var worn = WardrobeWireCodec.EquipmentInWireOrder(character);
         var groups = new LoomWireCodec.GearRecord[LoomWireCodec.Groups][];
         var marked = new byte[LoomWireCodec.Groups];

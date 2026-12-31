@@ -141,7 +141,7 @@ public sealed partial class ArenaNpcField
 
     private void AddExitCandidate(int seat, ViewSeatState state, Group? wanted, long wantedKey, ushort objectId, DateTimeOffset entered, bool given)
     {
-        if (ExitGroupOf(objectId) is not { } group)
+        if (ExitGroupOf(objectId) is not { } group || group.PracticeOfficer)
             return;
         var members = ExitLiving(group);
         if (members == 0)

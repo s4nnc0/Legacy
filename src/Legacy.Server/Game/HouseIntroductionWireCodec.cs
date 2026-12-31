@@ -19,6 +19,7 @@ public static class HouseIntroductionWireCodec
         string characterName, int serverId)
     {
         ArgumentNullException.ThrowIfNull(characterName);
+        characterName = Login.CharacterNames.Wire(characterName);
         byte[] name;
         try { name = StrictUtf8.GetBytes(characterName); }
         catch (EncoderFallbackException exception)

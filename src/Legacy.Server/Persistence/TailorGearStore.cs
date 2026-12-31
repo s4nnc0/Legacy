@@ -52,11 +52,18 @@ internal static class TailorGearStore
     }
 
     internal static Result Buy(IGameRepository repository, CharacterProgressIdentity identity, ushort id,
-        ClientGearCatalog catalog) => repository switch
+        ClientGearCatalog catalog) => Take(repository, identity, id, catalog, TailorGearPreview.Price);
+
+    /// <summary>A piece the character made (the Loom's Sew): owned as a bought one is, without a price.</summary>
+    internal static Result Keep(IGameRepository repository, CharacterProgressIdentity identity, ushort id,
+        ClientGearCatalog catalog) => Take(repository, identity, id, catalog, 0);
+
+    internal static Result Take(IGameRepository repository, CharacterProgressIdentity identity, ushort id,
+        ClientGearCatalog catalog, uint price) => repository switch
     {
-        JsonGameRepository json => json.BuyTailorGear(identity, id, catalog),
-        PostgresGameRepository postgres => postgres.BuyTailorGear(identity, id, catalog),
-        PersistenceGateway gateway => gateway.BuyTailorGear(identity, id, catalog),
+        JsonGameRepository json => json.BuyTailorGear(identity, id, catalog, price),
+        PostgresGameRepository postgres => postgres.BuyTailorGear(identity, id, catalog, price),
+        PersistenceGateway gateway => gateway.BuyTailorGear(identity, id, catalog, price),
         _ => new(Outcome.Unsupported, null),
     };
 

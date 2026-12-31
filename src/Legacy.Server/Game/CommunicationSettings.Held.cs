@@ -193,12 +193,21 @@ public static partial class CommunicationSettings
         }
     }
 
-    /// <summary>The characters that count as one Group with <paramref name="characterId"/> (Contact 1): its party.</summary>
-    internal static IReadOnlySet<int> GroupOf(int characterId) => PartyRegistry.MembersOf(characterId).ToHashSet();
+    /// <summary>
+    /// The characters that count as one Group with <paramref name="characterId"/> (Contact 1): its party, and under testing.guild retail
+    /// the members of its guild.
+    /// </summary>
+    internal static IReadOnlySet<int> GroupOf(int characterId)
+    {
+        var group = PartyRegistry.MembersOf(characterId).ToHashSet();
+        // testing.guild retail: the members of its guild as well, as the guilds are held in memory; off: the party alone.
+        if (Guild.On && GuildDirectory.Cached(characterId) is { } seat) group.UnionWith(seat.Guild.Members.Select(member => member.CharacterId));
+        return group;
+    }
 
     /// <summary>
-    /// The one who speaks or asks, against the Contact of each listener: Receive All everybody, Group its party, Friend the listener's
-    /// friends, Nothing nobody.
+    /// The one who speaks or asks, against the Contact of each listener: Receive All everybody, Group its party and guild, Friend the
+    /// listener's friends, Nothing nobody.
     /// </summary>
     internal sealed class Speaker(int characterId)
     {

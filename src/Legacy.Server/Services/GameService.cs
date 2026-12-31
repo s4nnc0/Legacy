@@ -121,6 +121,8 @@ public sealed class GameService : TcpService
                         try { result = _processor.Process(session, packet); }
                         finally { sendGate.Release(); }
                         if (characterBefore <= 0 && session.CharacterId > 0) Transport.PreAuthDeadline.Authenticated(Transport.PreAuthService.Game, clientId, connectionCancellation);
+                        if (characterBefore != session.CharacterId)
+                            Runtime.OnlinePopulation.GameIdentityChanged(session.ConnectionId, session.AccountId, session.CharacterId);
                         Game.PacketHooks.After(_connections, session, characterBefore, packet);
                         if (Runtime.OnlinePlayers.Active) Runtime.OnlinePlayers.AfterGame(session, characterBefore, packet);
                         var opcode = packet.Length >= 2
@@ -164,6 +166,7 @@ public sealed class GameService : TcpService
         finally
         {
             if (connectionEnd is not null) connectionEnd.Close(connectionCancellation.IsCancellationRequested);
+            Runtime.OnlinePopulation.GameClosed(session.ConnectionId);
             if (Runtime.OnlinePlayers.Active) Runtime.OnlinePlayers.GameClosed(session);
             presence?.Dispose();
             // testing.friends or testing.party retail: the connection's friends and party presence ends (SocialPresence); off: nothing.

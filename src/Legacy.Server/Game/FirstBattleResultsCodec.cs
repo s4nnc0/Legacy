@@ -36,11 +36,11 @@ public static class FirstBattleResultsCodec
             TutorialAttemptOutcome.TimedOut => QuestFailure,
             _ => throw new ArgumentOutOfRangeException(nameof(result))
         };
-        WriteUtf8(blob.AsSpan(HeaderLength, NameLength), character.Name);
+        WriteUtf8(blob.AsSpan(HeaderLength, NameLength), Login.CharacterNames.Wire(character.Name));
         BinaryPrimitives.WriteInt32BigEndian(
             blob.AsSpan(CharacterIdOffset), character.Id);
         BinaryPrimitives.WriteInt16BigEndian(
-            blob.AsSpan(OriginOffset), character.Origin);
+            blob.AsSpan(OriginOffset), SafeLook.Origin(character.Origin));
         BinaryPrimitives.WriteUInt16BigEndian(
             blob.AsSpan(KnockoutCountOffset), result.KnockoutCount);
         // testing.progression retail: the row's Honor (+55) and place.

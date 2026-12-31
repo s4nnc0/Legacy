@@ -19,12 +19,16 @@ public sealed class GameSessionContext
     public IPAddress RemoteAddress { get; }
     public int AccountId { get; set; }
     public int CharacterId { get; set; }
+    internal (int Character, string Plaza)? TavernReturn { get; set; }
     public int CurrentSceneKey { get; set; }
     public int PendingSceneKey { get; set; }
     public SceneSpawn? PendingSpawn { get; set; }
     public SceneSpawn Spawn { get; set; } = new(0, 0, 0, 0);
     public SceneSpawn LastPosition { get; set; } = new(0, 0, 0, 0);
     public bool Mounted { get => Riding.Mounted; set => Riding.Mounted = value; }
+    internal byte VisitCamp { get; set; }
+    internal bool RemountOnSync { get; set; }
+    internal bool MountForbidden { get; set; }
     public RidingSessionState Riding { get; } = new();
     public LieutenantHouse Lieutenants { get; } = new();
     public HashSet<int> StartedClientScripts { get; } = [];

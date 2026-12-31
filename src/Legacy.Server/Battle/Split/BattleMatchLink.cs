@@ -228,7 +228,9 @@ internal sealed class BattleMatchLink : IBattleMatchLink
     internal static ArenaRules RulesOf(LinkRules link, CampaignMeleeLayouts layouts)
     {
         var rules = LinkMatchMap.ToRules(link);
-        var sources = CampaignNpcPlanner.Plan(layouts, rules.Map, rules.Variant, rules.Bases);
+        var sources = rules.Mode == ArenaBattleCodec.ArenaMode
+            ? CampaignNpcPlanner.PlanArena(layouts, rules.Map, rules.Variant, rules.Bases)
+            : CampaignNpcPlanner.Plan(layouts, rules.Map, rules.Variant, rules.Bases);
         if (ArenaBattleCodec.IsStrongholdArena(rules)) sources = ArenaBattleCodec.WithOfficerGuards(sources);
         return rules with
         {

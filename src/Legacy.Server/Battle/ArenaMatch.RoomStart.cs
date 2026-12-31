@@ -39,6 +39,11 @@ public sealed partial class ArenaMatch
         ArgumentNullException.ThrowIfNull(entries);
         if (rules.RoomForces is not { } room)
             return (first, second);
+        // The existing two-byte RoomForces link travels to a separate Battle process too.
+        if (rules.Mode == PvpKind.Mock.BattleMode && ArenaProtocol.UniversalMockBattles &&
+            room.First is > 0 and <= ArenaProtocol.MaximumRoomForce &&
+            room.Second is > 0 and <= ArenaProtocol.MaximumRoomForce && room.First != room.Second)
+            return room;
         return (entries.Any(entry => entry.Participant.Team == 0) || room.First == 0 ? first : room.First,
             entries.Any(entry => entry.Participant.Team == 1) || room.Second == 0 ? second : room.Second);
     }

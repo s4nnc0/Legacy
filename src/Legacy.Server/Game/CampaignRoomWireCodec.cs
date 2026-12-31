@@ -148,9 +148,9 @@ public static class CampaignRoomWireCodec
         ArgumentNullException.ThrowIfNull(character);
         var row = new byte[PlayerRowLength];
         BinaryPrimitives.WriteInt32BigEndian(row, GameWireCodec.PlayerEntityId);
-        BinaryPrimitives.WriteInt16BigEndian(row.AsSpan(10), character.Origin);
+        BinaryPrimitives.WriteInt16BigEndian(row.AsSpan(10), SafeLook.Origin(character.Origin));
         BinaryPrimitives.WriteUInt16BigEndian(row.AsSpan(55), character.WeaponId);
-        WriteName(row.AsSpan(128, 31), character.Name);
+        WriteName(row.AsSpan(128, 31), Login.CharacterNames.Wire(character.Name));
         if (CharacterStatus.On) CharacterStatusRows.WriteRoomRow(row);
         GameWireCodec.BuildAppearancePayload(character).CopyTo(row, 167);
         return row;

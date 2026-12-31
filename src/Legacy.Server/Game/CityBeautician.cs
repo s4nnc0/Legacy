@@ -159,6 +159,8 @@ public static class CityBeautician
         ArgumentNullException.ThrowIfNull(codes);
         change = null!;
         if (codes.Count != FeatureCount) return false;
+        // testing.creationValidation retail: only the options offered and the client's own colours (SafeLook.Takes).
+        if (!SafeLook.Takes(character.Gender, codes)) return false;
         var present = new[]
         {
             (character.Gender + 10) * 1000 + character.Personality, (character.Gender + 20) * 1000 + character.BodyType,

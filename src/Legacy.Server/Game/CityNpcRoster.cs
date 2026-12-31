@@ -125,9 +125,10 @@ public static partial class CityNpcRoster
     })));
 
     public static IReadOnlyList<CityNpc> ForScene(int sceneKey) =>
-        // testing.progression retail, scenario 10: a courtyard's guards stand at its generals' offices.
-        Legacy.Server.Game.Scenario.ScenarioTen.Active && Legacy.Server.Game.Scenario.ScenarioTen.TryCourtyardRoster(sceneKey, out var scenarioTen) ? scenarioTen :
-        Scenes.TryGetValue(sceneKey, out var roster) ? roster : [];
+        TownOfficerPlacements.Append(sceneKey,
+            // testing.progression retail, scenario 10: a courtyard's guards stand at its generals' offices.
+            Legacy.Server.Game.Scenario.ScenarioTen.Active && Legacy.Server.Game.Scenario.ScenarioTen.TryCourtyardRoster(sceneKey, out var scenarioTen) ? scenarioTen :
+            Scenes.TryGetValue(sceneKey, out var roster) ? roster : []);
 
     /// <summary>The roster this session sees.</summary>
     public static IReadOnlyList<CityNpc> ForSession(GameSessionContext session, int sceneKey) =>

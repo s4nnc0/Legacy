@@ -54,7 +54,7 @@ public static class WarRecordsWireCodec
 
     private static byte[] BuildBlob(Character character, BattleRecord record, RecentBattles recent)
     {
-        var name = Encoding.UTF8.GetBytes(character.Name);
+        var name = Encoding.UTF8.GetBytes(Login.CharacterNames.Wire(character.Name));
         if (name.Length > MaximumNameLength)
             name = name[..MaximumNameLength];
         var appearance = GameWireCodec.BuildAppearancePayload(character);

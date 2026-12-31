@@ -18,6 +18,12 @@ public static class HouseForge
     /// <summary>No forge offset at home.</summary>
     public const uint Offset = 0;
 
+    /// <summary>The chance of an Add Element at a placed forge in percent; null: the client's own rate.</summary>
+    public static int? SuccessPercent { get; set; } = 100;
+
+    /// <summary>The offset of the Add Element list: with a set chance the confirm shows the client's highest rate.</summary>
+    private static uint ShownOffset => SuccessPercent is null ? Offset : ForgeChiRules.ClientGrowthOffset;
+
     /// <summary>A success is a special elemental upgrade (7:1122) when the roll of 100 is below 1.</summary>
     public const int SpecialChance = 1;
 
@@ -33,7 +39,8 @@ public static class HouseForge
     public const int OreMaximum = 255;
 
     private static ForgeTestingRule _rule = ForgeTestingRule.Off;
-    private static readonly ushort[] ForgeMenu = [ForgeWireCodec.AddElementTask];
+    // Native task 454 shares task 291's list/action/result layout.
+    private static readonly ushort[] ForgeMenu = [ForgeWireCodec.AddElementTask, ForgeWireCodec.ChiTask];
 
     /// <summary>The rolls: success (below the shown rate), special elemental upgrade and orb kept, each of 100.</summary>
     internal static Func<int, int> Roll { get; set; } = bound => Random.Shared.Next(bound);
@@ -55,19 +62,19 @@ public static class HouseForge
         $"House Forge: {rule} (" + (rule == ForgeTestingRule.Off
             ? "a House Forge opens no menu; the Antiques Dealer sells no Ore"
             : "a placed Forge, Heavy Forge, Large Forge or Masters Forge in the House opens Add Element: Level 2 orbs only, " +
-              $"2 Ore per weapon level on every attempt, no gold, the client's own rate (Technology {Technology}, skill " +
+              $"2 Ore per weapon level on every attempt, no gold, {(SuccessPercent is { } percent ? $"{percent}% success" : "the client's own rate")} (Technology {Technology}, skill " +
               $"{CraftingSkill}, the forge's tier); a failure keeps the orb in {OrbKeptChance} of {RollRange}; " +
               (rule == ForgeTestingRule.HouseBlueBar
                   ? "every success below 5 elemental blue bars adds one bar"
                   : $"a success adds one elemental blue bar in {SpecialChance} of {RollRange}") +
               $"; the Antiques Dealer's Purchase sells Ore for {OrePrice} Legacy Points each, at most {OreMaximum} held") + ").";
 
-    /// <summary>The menu of a placed piece of furniture: Add Element for a forge while the rule is on, else null.</summary>
+    /// <summary>The menu of a placed piece of furniture: Add Element and Chi while the rule is on, else null.</summary>
     public static IReadOnlyList<ushort>? RowsFor(int template) =>
         _rule != ForgeTestingRule.Off && ForgeRules.TierOf(template) != 0 ? ForgeMenu : null;
 
     private sealed record IssuedList(WorldSnapshot World, int Account, int Character, DateTimeOffset CharacterCreatedAt,
-        int Scene, int Target, byte Mode, int Template, int Sequence, uint Nonce,
+        int Scene, int Target, byte Mode, int Template, ushort Task, int Sequence, uint Nonce,
         IReadOnlyDictionary<byte, ArmoryRosterEntry> Rows, IReadOnlyDictionary<byte, WeaponInstance> Saved,
         IReadOnlyDictionary<ushort, int> Orbs);
 
@@ -94,11 +101,13 @@ public static class HouseForge
         if (opcode is not (GameOpcode.SceneTaskData or GameOpcode.SceneTaskAction))
             return false;
         var task = BinaryPrimitives.ReadUInt16BigEndian(packet[6..]);
-        if (task == ForgeWireCodec.AddElementTask)
+        if (task is ForgeWireCodec.AddElementTask or ForgeWireCodec.ChiTask)
         {
             if (opcode == GameOpcode.SceneTaskData)
-                return packet.Length == 13 && TryList(session, packet, world, repository, weapons, out result);
-            return TryAddElement(session, packet, world, repository, out result);
+                return packet.Length == 13 && TryList(session, packet, world, repository, weapons, task, out result);
+            return task == ForgeWireCodec.ChiTask
+                ? TryChi(session, packet, world, repository, out result)
+                : TryAddElement(session, packet, world, repository, out result);
         }
         if (task == ForgeWireCodec.OreTask)
         {
@@ -132,7 +141,7 @@ public static class HouseForge
     }
 
     private static bool TryList(GameSessionContext session, ReadOnlySpan<byte> packet, WorldSnapshot world,
-        IGameRepository repository, ClientWeaponCatalog weapons, out GameProtocolResult result)
+        IGameRepository repository, ClientWeaponCatalog weapons, ushort task, out GameProtocolResult result)
     {
         result = GameProtocolResult.None;
         var sequence = BinaryPrimitives.ReadInt32BigEndian(packet[2..]);
@@ -147,7 +156,7 @@ public static class HouseForge
         var template = ForgeAt(session, character, world, target);
         if (template == 0 || mode != ArmoryWireCodec.InteractionMode)
         {
-            result = Refuse(session, GameOpcode.SceneTaskData, sequence, ForgeWireCodec.AddElementTask,
+            result = Refuse(session, GameOpcode.SceneTaskData, sequence, task,
                 $"target 0x{target:X8} mode {mode} is no placed forge of this House");
             return true;
         }
@@ -185,19 +194,21 @@ public static class HouseForge
                 skipped.Add($"#{copy.Id} ({exception.Message})");
             }
         }
-        var orbs = ForgeRules.Orbs.Select(orb => (Orb: orb, Held: economy.QuantityOf(orb))).Where(orb => orb.Held > 0).ToArray();
+        var materials = task == ForgeWireCodec.ChiTask ? ForgeChiRules.Stones : ForgeRules.Orbs;
+        var orbs = materials.Select(orb => (Orb: orb, Held: economy.QuantityOf(orb))).Where(orb => orb.Held > 0).ToArray();
         var ore = economy.QuantityOf(ForgeRules.Ore);
         if (OreSupply.Infinite) ore = OreSupply.Held;
-        var tier = ForgeRules.TierOf(template);
+        var tier = task == ForgeWireCodec.ChiTask ? ForgeChiRules.TierOf(template) : ForgeRules.TierOf(template);
         var nonce = unchecked((uint)Random.Shared.Next(1, int.MaxValue));
         var ordered = rows.OrderBy(item => item.Key).Select(item => item.Value).ToArray();
         state.List = new IssuedList(world, session.AccountId, session.CharacterId, character.CreatedAt, session.CurrentSceneKey,
-            target, mode, template, sequence, nonce, rows, saved, orbs.ToDictionary(orb => orb.Orb, orb => orb.Held));
-        result = GameProtocolResult.One(ForgeWireCodec.BuildList(sequence, ForgeWireCodec.AddElementTask, ordered, orbs, ore,
-            economy.Gold, new ForgeWireCodec.Profile(Technology, CraftingSkill, 0, TechnologyBonus, tier, Offset), nonce));
-        ConsoleLog.Info($"Game[{session.ConnectionId}] Forge 0x{target:X8} (template {template}, tier {tier}) task 291 list: " +
-            $"{ordered.Length} weapons, gold {economy.Gold}, Ore {ore}, orbs " +
-            string.Join("/", ForgeRules.Orbs.Select(orb => $"{orb}:{economy.QuantityOf(orb)}")) +
+            target, mode, template, task, sequence, nonce, rows, saved, orbs.ToDictionary(orb => orb.Orb, orb => orb.Held));
+        result = GameProtocolResult.One(ForgeWireCodec.BuildList(sequence, task, ordered, orbs, ore,
+            economy.Gold, new ForgeWireCodec.Profile(Technology, CraftingSkill, 0, TechnologyBonus, tier,
+                task == ForgeWireCodec.ChiTask ? ForgeChiRules.ClientGrowthOffset : ShownOffset), nonce));
+        ConsoleLog.Info($"Game[{session.ConnectionId}] Forge 0x{target:X8} (template {template}, tier {tier}) task {task} list: " +
+            $"{ordered.Length} weapons, gold {economy.Gold}, Ore {ore}, materials " +
+            string.Join("/", materials.Select(orb => $"{orb}:{economy.QuantityOf(orb)}")) +
             (skipped.Count == 0 ? "." : $"; left out {string.Join(", ", skipped)}."));
         return true;
     }
@@ -216,13 +227,13 @@ public static class HouseForge
         var character = repository.GetCharacter(session.AccountId, session.CharacterId);
         if (character is null)
             return false;
-        if (list is null || !ReferenceEquals(list.World, world) || list.Account != session.AccountId ||
+        if (list is null || list.Task != ForgeWireCodec.AddElementTask || !ReferenceEquals(list.World, world) || list.Account != session.AccountId ||
             list.Character != session.CharacterId || list.Scene != session.CurrentSceneKey || session.PendingSceneKey != 0)
         {
             result = Refusal("no list issued in this scene");
             return true;
         }
-        if (!ForgeWireCodec.TryParseAction(packet, out var action) || action.Target != list.Target || action.Mode != list.Mode ||
+        if (!ForgeWireCodec.TryParseAction(packet, out var action) || action.Task != list.Task || action.Target != list.Target || action.Mode != list.Mode ||
             action.Sequence <= list.Sequence || action.I != 0 || action.J != unchecked((uint)list.Sequence) || action.K != 0 ||
             action.L != list.Nonce)
         {
@@ -251,7 +262,7 @@ public static class HouseForge
         var rank = row.Definition.Rank;
         var ore = ForgeRules.OreFor(rank);
         var tier = ForgeRules.TierOf(list.Template);
-        var rate = ForgeRules.ShownPercent(ForgeRules.RatePercent(rank, level, Technology, CraftingSkill, tier, communal: false),
+        var rate = SuccessPercent ?? ForgeRules.ShownPercent(ForgeRules.RatePercent(rank, level, Technology, CraftingSkill, tier, communal: false),
             (int)Offset);
         var roll = Roll(RollRange);
         var success = roll < rate;
@@ -300,6 +311,81 @@ public static class HouseForge
         if (outcome.ArsenalCopyKept)
             ConsoleLog.Info($"Game[{session.ConnectionId}] Arsenal Temper keep: weapon #{saved.Id} catalog {saved.CatalogId} " +
                 "is no longer the testing-arsenal copy; it is the character's own weapon from now on.");
+        return true;
+    }
+
+    // Chi advances the meter on every valid action, not a success/failure roll.
+    private static bool TryChi(GameSessionContext session, ReadOnlySpan<byte> packet, WorldSnapshot world,
+        IGameRepository repository, out GameProtocolResult result)
+    {
+        var sequence = BinaryPrimitives.ReadInt32BigEndian(packet[2..]);
+        var state = Sessions.GetOrCreateValue(session);
+        var list = state.List;
+        state.List = null;
+        result = GameProtocolResult.None;
+        GameProtocolResult Refusal(string reason) =>
+            Refuse(session, GameOpcode.SceneTaskAction, sequence, ForgeWireCodec.ChiTask, reason);
+        var character = repository.GetCharacter(session.AccountId, session.CharacterId);
+        if (character is null) return false;
+        if (list is null || list.Task != ForgeWireCodec.ChiTask || !ReferenceEquals(list.World, world) ||
+            list.Account != session.AccountId || list.Character != session.CharacterId ||
+            list.Scene != session.CurrentSceneKey || session.PendingSceneKey != 0)
+        {
+            result = Refusal("no Chi list issued in this scene");
+            return true;
+        }
+        if (!ForgeWireCodec.TryParseAction(packet, out var action) || action.Task != list.Task ||
+            action.Target != list.Target || action.Mode != list.Mode || action.Sequence <= list.Sequence ||
+            action.I != 0 || action.J != unchecked((uint)list.Sequence) || action.K != 0 || action.L != list.Nonce ||
+            ForgeAt(session, character, world, list.Target) != list.Template)
+        {
+            result = Refusal("malformed, foreign, replayed or moved forge");
+            return true;
+        }
+        if (!list.Saved.TryGetValue(action.Token, out var saved) || !list.Rows.TryGetValue(action.Token, out var row) ||
+            !list.Orbs.TryGetValue(action.Orb, out var held) || held < 1 ||
+            saved.IsLocked || saved.UsedTemperPoints == 0 ||
+            !BlacksmithRules.StatusAllowsTemper(saved.CatalogId, WeaponArsenal.Status))
+        {
+            result = Refusal("weapon or stone is not eligible for Chi");
+            return true;
+        }
+        var rank = row.Definition.Rank;
+        var tier = ForgeChiRules.TierOf(list.Template);
+        if (!ForgeChiRules.TryAdvance(saved, action.Orb, rank, Technology, CraftingSkill, tier,
+                out var updated, out var gain))
+        {
+            result = Refusal("invalid Chi stone or this type already has three stars");
+            return true;
+        }
+        var ore = ForgeChiRules.OreFor(rank);
+        var special = updated.ChiSpeedBonus > saved.ChiSpeedBonus;
+        var items = new List<ItemStack> { new(ForgeRules.Ore, ore), new(action.Orb, 1) };
+        if (OreSupply.Infinite) OreSupply.LeaveOut(items);
+        WeaponServiceResult outcome;
+        try
+        {
+            outcome = ((IWeaponServiceRepository)repository).ApplyWeaponService(session.AccountId, session.CharacterId,
+                list.CharacterCreatedAt, saved, updated, new WeaponServiceCharge(0, 0, items));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            ConsoleLog.Warning($"Game[{session.ConnectionId}] Forge Chi save failed ({exception.GetType().Name}); nothing changed.");
+            result = Refusal("save failed");
+            return true;
+        }
+        if (outcome.Outcome != WeaponServiceOutcome.Applied)
+        {
+            result = Refusal($"{outcome.Outcome}: {ore} Ore and stone {action.Orb} for copy #{saved.Id}");
+            return true;
+        }
+        result = GameProtocolResult.One(ForgeWireCodec.BuildResult(action.Sequence, ForgeWireCodec.ChiTask,
+            special ? 0u : 1u, ore, 0, CraftingSkill,
+            new ArmoryRosterEntry(WeaponUsageRule.Project(WeaponUpgradeValues.ProjectRises(updated)), row.Definition)));
+        ConsoleLog.Info($"Game[{session.ConnectionId}] Forge Chi: weapon #{saved.Id} catalog {saved.CatalogId} L{rank + 1}, " +
+            $"type {saved.ChiType}->{updated.ChiType}, stars {saved.ChiLevel}->{updated.ChiLevel}, " +
+            $"progress {saved.StoredChiProgress}->{updated.StoredChiProgress} (+{gain}), " +
+            $"speed +{saved.ChiSpeedBonus}->+{updated.ChiSpeedBonus}, stone {action.Orb}, Ore {ore}.");
         return true;
     }
 

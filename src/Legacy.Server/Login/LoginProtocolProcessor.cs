@@ -263,7 +263,12 @@ public sealed class LoginProtocolProcessor
             throw new InvalidDataException("Character-creation request has an invalid record.");
         }
 
-        var appearance = ParseAppearance(data);
+        var appearance = ParseAppearance(data, out var lastByte);
+        // testing.characterNames client10 and testing.creationValidation retail: what the client's creation screen does not send ends here,
+        // before the storage.
+        if ((CharacterNames.On || CreationValidation.Active) &&
+            CreationValidation.Refusal(session, appearance, lastByte, SameName.Serves(_repository)) is var refused and not 0)
+            return LoginWireCodec.BuildCreationResult(sequence, refused, 0);
         // The 70-byte creation record carries 23 bytes the appearance parser steps over: 4 after the origin, then 14, then 5, plus one
         // trailing byte.
         ConsoleLog.Info(
@@ -333,6 +338,8 @@ public sealed class LoginProtocolProcessor
         var sequence = ReadSequence(ref reader);
         if (!reader.TryReadNullTerminatedUtf8(31, out var name))
             throw new InvalidDataException("Character-name request is truncated.");
+        // testing.characterNames client10: a name the client's own screen does not send, before the storage is asked.
+        if (CharacterNames.On && CharacterNames.Refusal(session, name) is var refused and not 0) return LoginWireCodec.BuildNameCheckResult(sequence, refused);
         if (SameName.Serves(_repository)) return SameName.NameCheck(_repository, session, sequence, name);
         var available = _repository.IsCharacterNameAvailable(name);
         ConsoleLog.Info(
@@ -351,8 +358,9 @@ public sealed class LoginProtocolProcessor
         return LoginWireCodec.BuildClockSync(sequence, Environment.TickCount);
     }
 
-    private static CharacterAppearance ParseAppearance(ReadOnlySpan<byte> data)
+    private static CharacterAppearance ParseAppearance(ReadOnlySpan<byte> data, out byte lastByte)
     {
+        lastByte = 0;
         var reader = new NetworkPacketReader(data);
         if (!reader.TryReadFixedUtf8(31, out var name) ||
             !reader.TryReadInt16(out var origin) ||
@@ -367,7 +375,7 @@ public sealed class LoginProtocolProcessor
             !reader.TryReadInt16(out var skinColor) ||
             !reader.TryReadInt16(out var hairColor) ||
             !reader.TryReadInt16(out var eyeColor) ||
-            !reader.TryReadByte(out _) ||
+            !reader.TryReadByte(out lastByte) ||
             reader.Remaining != 0)
         {
             throw new InvalidDataException("Character appearance record is malformed.");

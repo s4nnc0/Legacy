@@ -57,7 +57,7 @@ public sealed partial class ArenaMatch
 
     /// <summary>A present group nobody owns (every seat was gone, or a heir vanished).</summary>
     private void AdoptOrphan(ArenaNpcGroup group, IReadOnlyList<int> living, DateTimeOffset now, Dictionary<long, List<byte[]>> outbound,
-        int chosen = NoOwner)
+        int chosen = NoOwner, string was = "had no owner")
     {
         var heir = chosen >= 0 ? chosen : BrokerLive ? ChooseOwner(group, NoOwner, now) : PreferredOwner(group, NoOwner, now, out _);
         if (heir < 0)
@@ -95,7 +95,7 @@ public sealed partial class ArenaMatch
             Queue(outbound, seat.Participant, events);
         }
         if (OwnerLogAllowed(now))
-            ConsoleLog.Info($"Arena match {Id}: NPC group {group.Object.ObjectId} had no owner; p{heir} takes it.");
+            ConsoleLog.Info($"Arena match {Id}: NPC group {group.Object.ObjectId} {was}; p{heir} takes it.");
     }
 
     /// <summary>A hit between an NPC role and an enemy player: that player fights the role's group.</summary>
@@ -308,7 +308,7 @@ public sealed partial class ArenaMatch
         _transferTo[role] = NoOwner;
         _handoverAt[role] = default;
         _handoverSends[role] = 0;
-        if (_seats[heir] is not { Populated: true, Connected: true })
+        if (_seats[heir] is not { Populated: true, Connected: true } || Silent(heir, now))
         {
             heir = FallbackOwner(role, -1);
             if (heir < 0)
@@ -352,7 +352,7 @@ public sealed partial class ArenaMatch
         foreach (var seat in PopulatedSeats(excluded))
         {
             if (!Holds(holders, seat.Participant)) continue;
-            var key = (_down[seat.Participant] ? 1 : 0, Square(_positions[seat.Participant], place.Item1, place.Item2));
+            var key = (HeirRank(seat.Participant), Square(_positions[seat.Participant], place.Item1, place.Item2));
             if (key.CompareTo(bestKey) < 0 || best < 0) (best, bestKey) = (seat.Participant, key);
         }
         return best;

@@ -234,7 +234,7 @@ public static partial class ArenaProtocol
         if (OpposingArena(kind)) return ArenaOpposingRoomIds(session, kind, entry.Force, sequence, battlefield, listMode, out result);
         var force = entry.Force;
         var ids = kind == PvpKind.Melee ? ArenaRoomRegistry.OpenRoomIds(room => MeleeVisible(room, (byte)battlefield, force)) :
-            kind == PvpKind.Mock ? ArenaRoomRegistry.OpenRoomIds(room => room.Mode == kind.RoomMode && room.OwnForce == force) :
+            kind == PvpKind.Mock && !UniversalMockBattles ? ArenaRoomRegistry.OpenRoomIds(room => room.Mode == kind.RoomMode && room.OwnForce == force) :
             ArenaRoomRegistry.OpenRoomIds(kind.RoomMode);
         result = GameProtocolResult.One(ArenaWireCodec.BuildRoomIds(sequence, ids));
         ConsoleLog.Info($"Game[{session.ConnectionId}] {kind.Name} 0807 (row 0x{battlefield:X2}, mode {listMode}): " +
@@ -368,6 +368,12 @@ public static partial class ArenaProtocol
                 $"{MeleeObjectives.JudgmentName(MeleeObjectives.JudgmentFor(configuration[ArenaWireCodec.JudgmentOffset]))}."); else
         if (settings.VictoryCondition != PvpKind.Variant)
             ConsoleLog.Info($"Game[{session.ConnectionId}] {kind.Name} 0803: melee type {settings.VictoryCondition} is played as Confront.");
+        // Keep the native create-request validation above.
+        if (kind == PvpKind.Mock && UniversalMockBattles)
+        {
+            settings = AssignRandomMockForces(settings);
+            ConsoleLog.Info($"Game[{session.ConnectionId}] Universal Mock: room armies {settings.OwnForce}/{settings.EnemyForce} (host Force {entry.Force}).");
+        }
         var room = ArenaRoomRegistry.Create(session, world,
             ArenaWireCodec.WithForces(ArenaWireCodec.BuildConfiguration(configuration, kind.RoomMode, settings.Map, kind.TimeLimitSeconds),
                 settings.OwnForce, settings.EnemyForce), settings, entry.Scene,
@@ -655,7 +661,7 @@ public static partial class ArenaProtocol
         var rules = new ArenaRules(kind.Name, kind.BattleMode, room.Map, variant, kind.TimeLimitSeconds, bases)
         {
             Sources = kind.BattleMode == ArenaBattleCodec.ArenaMode
-                ? CampaignNpcPlanner.Plan(layouts, room.Map, variant, bases)
+                ? CampaignNpcPlanner.PlanArena(layouts, room.Map, variant, bases)
                 : ArenaBattleCodec.WithOfficerGuards(CampaignNpcPlanner.Plan(layouts, room.Map, variant, bases)),
             SceneObjects = BattleSceneObjects.Of(room.Map, variant),
             Battlefield = room.Battlefield,
@@ -665,7 +671,7 @@ public static partial class ArenaProtocol
         if (MeleeObjectives.Active && !kind.IsArena) rules = MeleeObjectives.LaunchRules(room.Id, room.Configuration, rules);
         if (LobbyJudgment.Active && !kind.IsArena) rules = LobbyJudgment.LaunchRules(room.Id, room.Configuration, rules);
         if (StrongholdArenaField(kind, room.Map)) rules = rules with { Sources = ArenaBattleCodec.WithOfficerGuards(rules.Sources) };
-        if (RoomStartAnyTeam) rules = RoomStartRules(room, participants, rules);
+        if (RoomStartAnyTeam || (kind == PvpKind.Mock && UniversalMockBattles)) rules = RoomStartRules(room, participants, rules);
         if (MeleeMaps.Wide && !kind.IsArena) rules = rules with { TimeLimitSeconds = MeleeMaps.TimeFor(kind, room.Map) };
         if (ArenaWireCodec.ArenaTimeRule != Configuration.ArenaTimeTestingRule.Retail && kind.IsArena) rules = rules with { TimeLimitSeconds = kind.RoomSeconds };
         var prepared = new PreparedLaunch(room, generation, members, kind, objects, participants, loadoutNotes, rules, handoffs,

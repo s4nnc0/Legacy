@@ -180,10 +180,11 @@ public static class PartyChat
     }
 
     /// <summary>One line of the connection against its allowance: <see cref="LinesPerWindow"/> at once, refilled over the window.</summary>
-    private static bool Admit(GameSessionContext session)
+    private static bool Admit(GameSessionContext session) => Admit(Allowances, session, Clock());
+
+    internal static bool Admit(ConditionalWeakTable<GameSessionContext, Allowance> allowances, GameSessionContext session, long now)
     {
-        var allowance = Allowances.GetValue(session, static _ => new Allowance());
-        var now = Clock();
+        var allowance = allowances.GetValue(session, static _ => new Allowance());
         lock (allowance)
         {
             const long full = (long)LinesPerWindow * WindowMilliseconds;
@@ -213,7 +214,7 @@ public static class PartyChat
     }
 
     /// <summary>The line allowance of one connection: units of 1 / <see cref="WindowMilliseconds"/> line.</summary>
-    private sealed class Allowance
+    internal sealed class Allowance
     {
         public bool Started;
         public long Stamp;

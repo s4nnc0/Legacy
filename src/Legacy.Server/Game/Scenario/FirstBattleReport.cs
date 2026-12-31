@@ -401,14 +401,14 @@ public static partial class FirstBattleReport
     private static void WriteRow(Span<byte> row, Character character, ushort knockouts)
     {
         var written = 0;
-        foreach (var rune in character.Name.EnumerateRunes())
+        foreach (var rune in Login.CharacterNames.Wire(character.Name).EnumerateRunes())
         {
             if (written + rune.Utf8SequenceLength >= RowNameLength)
                 break;
             written += rune.EncodeToUtf8(row[written..]);
         }
         BinaryPrimitives.WriteInt32BigEndian(row[RowIdAt..], character.Id);
-        BinaryPrimitives.WriteInt16BigEndian(row[RowOriginAt..], character.Origin);
+        BinaryPrimitives.WriteInt16BigEndian(row[RowOriginAt..], SafeLook.Origin(character.Origin));
         BinaryPrimitives.WriteUInt16BigEndian(row[RowKnockoutsAt..], knockouts);
         row[FirstBattleHonor.ResultsHonorOffset] = FirstBattleHonor.BattleHonor;
         row[FirstBattleHonor.ResultsPlaceOffset] = FirstBattleHonor.FirstPlace;

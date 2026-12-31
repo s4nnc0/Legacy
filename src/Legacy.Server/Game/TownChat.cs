@@ -192,6 +192,11 @@ public static partial class TownChat
         var (name, origin) = LineOf(character);
         return ([BuildHeard(ShoutHeard, speaker.EntityId, name, origin, text)], [BuildFarShout(name, origin, text)]);
     }
+    /// <summary>Plazas, taverns, markets, courtyards and offices of all three cities, plus the Peach Garden plazas.</summary>
+    internal static bool IsPublicTown(int key) =>
+        (((key & ~0xFF) is 0x00030100 or 0x00030200 or 0x00030300) && (key & 0xFF) is >= 2 and <= 10) ||
+        ((key & ~0xFF) == 0x00031E00 && (key & 0xFF) is >= 2 and <= 4);
+
 
     /// <summary>The 6A01 or 6A04 of one line for the others, or nothing when the speaker's character cannot be read.</summary>
     private static IReadOnlyList<byte[]> Heard(ushort opcode, GameSessionContext session, ScenePresence.ChatPeer speaker,
@@ -209,7 +214,7 @@ public static partial class TownChat
     }
 
     private static GameProtocolResult Tell(GameSessionContext session, ReadOnlySpan<byte> name, ReadOnlySpan<byte> text,
-        IGameRepository repository, ushort wanted)
+        IGameRepository repository, ushort wanted, ScenePresence.ChatPeer? known = null)
     {
         if (text.IsEmpty)
             return GameProtocolResult.None;
@@ -218,7 +223,14 @@ public static partial class TownChat
         // testing.battleTell: the characters away in a battle are looked up with the open connections; off: nothing.
         if (BattleTell.On) BattleTell.AddAway(roster);
         // testing.sameName retail: the origin of the request, or the suffix of the name, tells characters of one name apart.
-        var found = Login.SameName.Retail ? FindAt(roster, own, name, wanted, reader, out var decided) : Find(roster, own, name, reader, out decided);
+        var decided = true;
+        // testing.battleTell live: a line out of a battle names a character its lookup has found (TownChat.Battle.cs).
+        var found = known is not null ? known : Login.SameName.Retail ? FindAt(roster, own, name, wanted, reader, out decided) : Find(roster, own, name, reader, out decided);
+        // testing.characterNames client10: nobody has the name itself; the one whose longer stored name the client shows as this one.
+        if (Login.CharacterNames.On && found is null && decided) found = FindShown(roster, name, wanted, reader);
+        // testing.battleTell live: "/r" after a battle names the own character and means the last one outside (TownChat.Battle.cs); off:
+        // nothing.
+        if (BattleTell.Live && known is null && MeansLastOutside(session, name, wanted, roster, reader, ref found)) decided = true;
         if (!decided)
         {
             var open = Lines.Admit($"Game[{session.ConnectionId}] tell to \"{Printable(name)}\": the {Names.Count} names held and " +
@@ -356,8 +368,8 @@ public static partial class TownChat
     {
         ArgumentNullException.ThrowIfNull(character);
         if ((int)character.Origin is < FirstOrigin or > LastOrigin)
-            return (LabelOf(character), 0);
-        var name = Encoding.UTF8.GetBytes(character.Name);
+            return (Login.CharacterNames.On ? ShortLabelOf(character) : LabelOf(character), 0);
+        var name = Encoding.UTF8.GetBytes(Login.CharacterNames.Wire(character.Name));
         return (name.Length <= NameBytes ? name : name[..NameBytes], (ushort)character.Origin);
     }
 
@@ -369,7 +381,7 @@ public static partial class TownChat
         ArgumentNullException.ThrowIfNull(character);
         var name = Encoding.UTF8.GetBytes(OriginSuffix.Active
             ? OriginSuffix.Qualified(character)
-            : $"{character.Name}.DH{Math.Max(1, (int)character.ServerId)}");
+            : $"{Login.CharacterNames.Wire(character.Name)}.DH{Math.Max(1, (int)character.ServerId)}");
         return name.Length <= NameBytes ? name : name[..NameBytes];
     }
 
@@ -380,8 +392,9 @@ public static partial class TownChat
     {
         if (opcode is not (SayHeard or ShoutHeard))
             throw new ArgumentOutOfRangeException(nameof(opcode));
-        if (entityId is < ScenePresence.FirstEntityId or > ScenePresence.LastEntityId)
-            throw new ArgumentOutOfRangeException(nameof(entityId), "the speaker's body is a peer id of the scene");
+        if (!(opcode == ShoutHeard && entityId == 0) &&
+            (entityId is < ScenePresence.FirstEntityId or > ScenePresence.LastEntityId))
+            throw new ArgumentOutOfRangeException(nameof(entityId), "the speaker's body is a peer id of the scene (or 0 for a remote shout)");
         if (origin > LastOrigin)
             throw new ArgumentOutOfRangeException(nameof(origin), "a line's origin is 0 or one the creation screen offers");
         return Build(opcode, entityId, 0, name, origin, text);
@@ -514,4 +527,8 @@ public static partial class TownChat
         ArgumentNullException.ThrowIfNull(repository);
         return Tell(session, name, text, repository, origin);
     }
+
+    internal static bool IsTownShoutPush(IReadOnlyList<byte[]> packets) =>
+        packets.Count == 1 && packets[0].Length >= 2 &&
+        BinaryPrimitives.ReadUInt16BigEndian(packets[0]) == ShoutHeard;
 }

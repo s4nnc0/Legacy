@@ -19,6 +19,12 @@ public static class HouseLoomDye
 
     public const int RollRange = 100;
 
+    /// <summary>Actual success percent.</summary>
+    public static int? SuccessPercent { get; set; } = 100;
+
+    /// <summary>The offset of the list, which the client adds to the rate it shows: the highest shown rate, or the native one's.</summary>
+    private static uint ShownOffset => SuccessPercent is null ? HouseLoom.Offset : ForgeChiRules.ClientGrowthOffset;
+
     private static readonly ushort[] DyeMenu = [LoomDyeRules.DyeTask, LoomWireCodec.ElementTask];
 
     /// <summary>The rolls: success (below the shown rate), dye kept, the unexpected colour and the Concentrated Dye.</summary>
@@ -33,7 +39,7 @@ public static class HouseLoomDye
             ? "a House Loom offers no Dye"
             : "a placed loom's menu is Dye, Add Element; Dye: head, torso, arms and legs pieces that are not worn and not of a set " +
               "colour (catalog byte 40), Powdered Dye, Liquid Dye and Concentrated Dye (colours 1, 2, 3), the Ore of the piece's " +
-              "+level (at least 1) on every attempt, no gold, the client's own rate; a failure keeps the dye in " +
+              $"+level (at least 1) on every attempt, no gold, actual success {SuccessPercent?.ToString() ?? "native"}%; when using the native rate a failure keeps the dye in " +
               $"{KeptChance} of {RollRange}, else the dye is used and the piece turns another colour, and a failed Powdered or Liquid " +
               $"Dye gives a Concentrated Dye in {ConcentratedChance} of {RollRange} ({ConcentratedChanceDyed} on a dyed piece); " +
               (LoomDyeRules.Loaded
@@ -105,18 +111,19 @@ public static class HouseLoomDye
                 : "the client's gear file is not loaded");
             return true;
         }
+        ushort[][] rows;
         IReadOnlyList<GearCraftLine> saved;
         try
         {
+            rows = HouseLoom.WardrobeRows(character, repository);
             saved = GearCraftStore.Of(repository, session.AccountId, session.CharacterId);
         }
-        catch (Exception failure) when (failure is IOException or InvalidDataException or TimeoutException)
+        catch (Exception failure) when (failure is IOException or InvalidDataException or UnauthorizedAccessException or TimeoutException)
         {
             result = Refuse(session, GameOpcode.SceneTaskData, sequence, $"the Loom lines were not read ({failure.GetType().Name})");
             return true;
         }
-        var rows = HouseLoom.RowsOf(character);
-        if (LoomDyeList.DyeableFirst) rows = LoomDyeList.RowsOf(character, rows);
+        if (LoomDyeList.DyeableFirst) rows = LoomDyeList.RowsOf(character, rows, TailorGearStore.Active(repository));
         var worn = WardrobeWireCodec.EquipmentInWireOrder(character);
         var groups = new LoomWireCodec.GearRecord[LoomWireCodec.Groups][];
         var marked = new byte[LoomWireCodec.Groups];
@@ -134,7 +141,7 @@ public static class HouseLoomDye
             target, mode, template, sequence, nonce, rows, worn, saved.ToDictionary(line => line.CatalogId),
             dyes.ToDictionary(item => item.Item, item => item.Held), ore);
         result = GameProtocolResult.One(LoomDyeWireCodec.BuildDyeList(sequence, groups, marked, dyes, ore, economy.Gold,
-            new ForgeWireCodec.Profile(HouseLoom.Technology, HouseLoom.CraftingSkill, 0, HouseLoom.TechnologyBonus, tier, HouseLoom.Offset), nonce));
+            new ForgeWireCodec.Profile(HouseLoom.Technology, HouseLoom.CraftingSkill, 0, HouseLoom.TechnologyBonus, tier, ShownOffset), nonce));
         ConsoleLog.Info($"Game[{session.ConnectionId}] Loom 0x{target:X8} (template {template}, tier {tier}) task {LoomDyeRules.DyeTask} " +
             $"list: {string.Join(",", rows.Select(group => group.Length))} gear rows, worn rows {string.Join(",", marked)}, gold " +
             $"{economy.Gold}, Ore {ore}, dyes " + string.Join("/", LoomDyeRules.Dyes.Select(item => $"{item}:{economy.QuantityOf(item)}")) +
@@ -207,7 +214,7 @@ public static class HouseLoomDye
         }
 
         var tier = LoomRules.TierOf(list.Template, HouseLoomFurniture.MastersTier);
-        var rate = LoomRules.ShownPercent(LoomDyeRules.DyeRate(HouseLoom.CraftingSkill, HouseLoom.Technology, enhancement, tier,
+        var rate = SuccessPercent ?? LoomRules.ShownPercent(LoomDyeRules.DyeRate(HouseLoom.CraftingSkill, HouseLoom.Technology, enhancement, tier,
             communal: false), (int)HouseLoom.Offset);
         var roll = Roll(RollRange);
         var success = roll < rate;

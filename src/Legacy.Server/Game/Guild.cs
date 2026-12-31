@@ -28,15 +28,16 @@ public static partial class Guild
     /// <summary>The start line of testing.guild.</summary>
     public static string StartLine() => _rule == GuildTestingRule.Off
         ? "Guild: Off (no 7105, so the Guild menus stay closed; the class-0C guild requests end unchanged)."
-        : "Guild: Retail (7105 at the first town entry, Invite to Guild on a player, leave, disband and roster; every other class-0C request is refused with 0A04).";
+        : "Guild: Retail (7105 at the first town entry, Invite to Guild on a player, leave, disband, roster, appoint, dismiss, expel, delegate and the guild chat; every other class-0C request is refused with 0A04).";
 
     internal const ushort LeaveRequest = 0x0C02, DisbandRequest = 0x0C04, RosterRequest = 0x0C05, InviteRequest = 0x0C0F,
+        ExpelRequest = 0x0C06, DelegateRequest = 0x0C07, AppointRequest = 0x0C15, DismissRequest = 0x0C16,
         WithdrawRequest = 0x0C10, DeclineRequest = 0x0C11, AcceptRequest = 0x0C12, JoinGuildRequest = 0x0C26;
 
     /// <summary>The client's codes of these requests.</summary>
     internal const int NotInGuild = unchecked((int)0xFFFF0EF3), MayNotInvite = unchecked((int)0xFFFF0EE8), SameGuild = unchecked((int)0xFFFF0EE7),
         OtherGuild = unchecked((int)0xFFFF0EE6), Full = unchecked((int)0xFFFF0EFA), LeftLately = unchecked((int)0xFFFF0ECF),
-        OtherForce = Party.OtherCamp, TargetInviting = Party.TargetInviting, ConnectionLost = Party.ConnectionLost,
+        NoAuthority = unchecked((int)0xFFFF0EAD), OtherForce = Party.OtherCamp, TargetInviting = Party.TargetInviting, ConnectionLost = Party.ConnectionLost,
         CannotRespond = Party.CannotRespond, TargetReplying = Party.TargetReplying, TooFar = Party.TooFar, NotWithThat = Party.NotWithThat,
         NotThere = Party.NotThere, OwnRequestOpen = Party.OwnRequestOpen, Unable = CityMainCommands.UnableToProcess;
 
@@ -67,11 +68,17 @@ public static partial class Guild
         var opcode = BinaryPrimitives.ReadUInt16BigEndian(packet);
         if (!Takes(opcode, packet))
             return false;
+        if (GuildChat.Takes(opcode))
+        {
+            GuildChat.Say(session, packet, repository);
+            return true;
+        }
         var sequence = BinaryPrimitives.ReadInt32BigEndian(packet[2..]);
         var length = opcode switch
         {
             LeaveRequest or DisbandRequest => 6,
-            RosterRequest or InviteRequest or DeclineRequest or AcceptRequest => 10,
+            RosterRequest or InviteRequest or DeclineRequest or AcceptRequest or ExpelRequest or DelegateRequest or DismissRequest => 10,
+            AppointRequest => 11,
             WithdrawRequest => 14,
             _ => 0,
         };
@@ -104,6 +111,10 @@ public static partial class Guild
                 AcceptRequest => Accept(session, sequence, id, repository),
                 RosterRequest => Roster(session, sequence, id, repository),
                 LeaveRequest => Leave(session, sequence, repository),
+                AppointRequest => Change(session, opcode, sequence, id, GuildStep.Appoint, packet[10], repository),
+                DismissRequest => Change(session, opcode, sequence, id, GuildStep.Dismiss, 0, repository),
+                ExpelRequest => Change(session, opcode, sequence, id, GuildStep.Expel, 0, repository),
+                DelegateRequest => Change(session, opcode, sequence, id, GuildStep.Delegate, 0, repository),
                 _ => Disband(session, sequence, repository),
             };
         }
@@ -135,15 +146,15 @@ public static partial class Guild
     }
 
     /// <summary>
-    /// The requests of <see cref="TryProcess"/>: class 0C without those of the two menus and the scene data, and 0A0B of the rows 434 and
-    /// 435.
+    /// The requests of <see cref="TryProcess"/>: class 0C without those of the two menus and the scene data, 0A0B of the rows 434 and 435,
+    /// and the guild lines.
     /// </summary>
     private static bool Takes(ushort opcode, ReadOnlySpan<byte> packet) => opcode switch
     {
         CityCourtyardWireCodec.GuildFormRequest or CityNpcMenus.CreateGuildRequest or CityCourtyardWireCodec.GuildNameRequest or JoinGuildRequest => false,
         (ushort)GameOpcode.SceneData => false,
         (ushort)GameOpcode.SceneTaskData => packet.Length >= 8 && BinaryPrimitives.ReadUInt16BigEndian(packet[6..]) is 434 or 435,
-        _ => opcode >> 8 == 0x0C,
+        _ => opcode >> 8 == 0x0C || GuildChat.Takes(opcode),
     };
 
     /// <summary>Counts a request of the connection.</summary>

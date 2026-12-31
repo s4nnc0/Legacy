@@ -309,6 +309,8 @@ public sealed record ServerOptions(
             throw new InvalidDataException("testing.emblemPoints must be retail, free or unrestricted.");
         if (!Enum.IsDefined(Testing.Burn))
             throw new InvalidDataException("testing.burn must be off or ticks.");
+        if (!Enum.IsDefined(Testing.SilentOwner))
+            throw new InvalidDataException($"testing.silentOwner must be keep or handOver; the configuration gives {Testing.SilentOwner:D}.");
         if (!Enum.IsDefined(Testing.BurnPaths))
             throw new InvalidDataException($"testing.burnPaths must be off or hits; the configuration gives {Testing.BurnPaths:D}.");
         if (!Enum.IsDefined(Testing.Weather) || !Enum.IsDefined(Testing.WeatherDamage))
@@ -355,6 +357,8 @@ public sealed record ServerOptions(
             throw new InvalidDataException("testing.guild retail needs testing.party retail.");
         if (Testing.GuildCreation == GuildCreationTestingRule.Simple && Testing.Guild != GuildTestingRule.Retail)
             throw new InvalidDataException("testing.guildCreation simple needs testing.guild retail.");
+        if (Testing.GuildNames == GuildNamesTestingRule.Retail && Testing.Guild != GuildTestingRule.Retail)
+            throw new InvalidDataException("testing.guildNames retail needs testing.guild retail.");
         // testing.progression retail: scenario 10 (Game.Scenario.ScenarioTen); under off it stays refused.
         if (Testing.Progression == ProgressionTestingRule.Retail && LoginPresentation.ScenarioId == Legacy.Server.Game.Scenario.ScenarioTen.ScenarioId)
         {

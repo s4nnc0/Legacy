@@ -60,8 +60,19 @@ public sealed record ParticipantLoadout(Character Character, ClientWeaponDefinit
     /// <summary>The mesh archives exist for bodies 0..3 of each sex (LoadData/0006/od/la/m00{gender + 2 × body}_*.bin).</summary>
     public const byte MaximumBodyType = 3;
 
-    /// <summary>Weapon ids a player may carry: 1..366 without 307..312.</summary>
-    public static bool IsPlayerWeapon(ushort catalogId) => catalogId is >= 1 and <= 366 and not (>= 307 and <= 312);
+    /// <summary>Weapon ids a player may carry.</summary>
+    public static bool IsPlayerWeapon(ushort catalogId) =>
+        catalogId is >= 1 and <= 306 or >= 313 and <= 366 || catalogId < _additions.Length && _additions[catalogId];
+
+    private static volatile bool[] _additions = [];
+
+    /// <summary>The weapons only the expanded client completes, from its own table 4: a row counts when it is released there.</summary>
+    public static void UseTable(ClientWeaponCatalog weapons)
+    {
+        ArgumentNullException.ThrowIfNull(weapons);
+        _additions = [.. Enumerable.Range(0, WeaponLoanPolicy.MaximumId + 1).Select(id => id > 0 &&
+            WeaponLoanPolicy.IsAddition((id - 1) / 12 + 1, (id - 1) / 6 % 2) && weapons.TryGet((ushort)id, out var row) && row.IsReleased)];
+    }
 
     /// <summary>The character's equipment at the launch; <paramref name="note"/> names what had to be replaced.</summary>
     public static ParticipantLoadout Freeze(Character character, ClientWeaponCatalog weapons, ClientGearCatalog gear,

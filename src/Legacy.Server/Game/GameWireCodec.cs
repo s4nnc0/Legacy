@@ -212,7 +212,7 @@ public static class GameWireCodec
         var name = Encoding.UTF8.GetBytes(lieutenants.Owns(entityId)
             ? lieutenants.NameFor(entityId)
             : OriginSuffix.Active ? OriginSuffix.Qualified(character)
-            : $"{character.Name}.DH{Math.Max(1, (int)character.ServerId)}");
+            : $"{Login.CharacterNames.Wire(character.Name)}.DH{Math.Max(1, (int)character.ServerId)}");
         var writer = Begin(GameOpcode.EntityInfo, sequence);
         writer.WriteInt32(0);
         writer.WriteInt32(entityId);
@@ -403,7 +403,7 @@ public static class GameWireCodec
         var body = BuildLieutenantRecord(lieutenantName);
         body[0] = marker;
         writer.WriteBytes(body);
-        var owner = Encoding.UTF8.GetBytes(ownerName ?? string.Empty);
+        var owner = Encoding.UTF8.GetBytes(Login.CharacterNames.Wire(ownerName ?? string.Empty));
         writer.WriteBytes(owner.AsSpan(0, Math.Min(owner.Length, 30)).ToArray());
         writer.WriteByte(0);
         writer.WriteUInt16(0);
@@ -527,6 +527,7 @@ public static class GameWireCodec
         BinaryPrimitives.WriteUInt16BigEndian(data.AsSpan(10), character.WeaponId);
         // Bytes 12..16 are the five equipment color selectors.
         if (GearColours.Active) GearColours.Write(data.AsSpan(12, 5), character);
+        character = SafeLook.Of(character);
         data[17] = character.Gender;
         data[18] = character.BodyType;
         BinaryPrimitives.WriteInt16BigEndian(data.AsSpan(19), character.Face);

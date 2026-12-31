@@ -33,6 +33,8 @@ public static class CampaignNpcPlanner
         ArgumentNullException.ThrowIfNull(prototype);
         var leader = prototype.Type switch
         {
+            // Dedicated solo practice Lu Bu (unused template 104); use the authored Life.
+            _ when prototype.Id == 104 && prototype.GroupSize == 1 && prototype.BaseHealth is > 0 and <= 1600 => prototype.BaseHealth,
             3 => (ushort)1600,
             7 => (ushort)1200,
             _ when prototype.GroupSize == 1 => (ushort)1600,
@@ -65,9 +67,20 @@ public static class CampaignNpcPlanner
     /// <summary>Every NPC group of the battle: the field groups, then the garrisons.</summary>
     public static IReadOnlyList<CampaignNpcSource> Plan(CampaignMeleeLayouts layouts, byte map, byte variant,
         IReadOnlyList<CampaignMeleeBase> bases)
+        => PlanCore(layouts, map, variant, bases, false);
+
+    /// <summary>Only Arena materializes the additional practice officer on Gate and Cursed Mountain.</summary>
+    public static IReadOnlyList<CampaignNpcSource> PlanArena(CampaignMeleeLayouts layouts, byte map, byte variant,
+        IReadOnlyList<CampaignMeleeBase> bases)
+        => PlanCore(layouts, map, variant, bases, map is 1 or 13);
+
+    private static IReadOnlyList<CampaignNpcSource> PlanCore(CampaignMeleeLayouts layouts, byte map, byte variant,
+        IReadOnlyList<CampaignMeleeBase> bases, bool practice)
     {
         ArgumentNullException.ThrowIfNull(layouts);
         var field = FieldGroups(layouts, map, variant);
+        if (!practice)
+            field = field.Where(source => source.Prototype != 104).ToArray();
         if (!layouts.TryGetObjects(map, variant, out var objects))
             return field;
         return [.. field, .. CampaignGarrisons.Build(layouts, bases, objects.Select(item => item.ObjectId))];

@@ -102,8 +102,8 @@ public static class TutorialBattleBootstrapCodec
         BinaryPrimitives.WriteInt32BigEndian(
             payload.AsSpan(RuntimeCharacterIdOffset),
             RuntimePlayerEntityId);
-        WriteFixedUtf8(payload.AsSpan(PrimaryNameOffset, NameLength), character.Name);
-        WriteFixedUtf8(payload.AsSpan(SecondaryNameOffset, NameLength), character.Name);
+        WriteFixedUtf8(payload.AsSpan(PrimaryNameOffset, NameLength), Login.CharacterNames.Wire(character.Name));
+        WriteFixedUtf8(payload.AsSpan(SecondaryNameOffset, NameLength), Login.CharacterNames.Wire(character.Name));
         BinaryPrimitives.WriteUInt16BigEndian(
             payload.AsSpan(WeaponCatalogIdOffset),
             weaponCatalogId);

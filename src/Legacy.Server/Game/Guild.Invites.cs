@@ -43,8 +43,9 @@ public static partial class Guild
             SideOf(peer.ConnectionId, body, targetCharacter), seat.Guild.Id, seat.Guild.CreatedAt, seat.Guild.Name);
         if (invite is null)
             return Refuse(session, InviteRequest, sequence, code);
-        // The guild may have ended between the check and the opening, after its invitations were closed.
-        if (GuildDirectory.Cached(session.CharacterId)?.Guild.Id != seat.Guild.Id)
+        // The guild may have ended, or the inviter have lost its rank, between the check and the opening, after its invitations were
+        // closed.
+        if (GuildDirectory.Cached(session.CharacterId) is not { } still || still.Guild.Id != seat.Guild.Id || !GuildRules.MayInvite(still.Member.Rank))
         {
             GuildRegistry.Withdraw(session.ConnectionId, Retracted);
             return Refuse(session, InviteRequest, sequence, Unable);
@@ -115,6 +116,7 @@ public static partial class Guild
         }
         GuildDirectory.Take(repository, joined);
         GuildPresence.Arrived(session.CharacterId);
+        if (GuildTag.On) GuildTag.Show([session.CharacterId]);
         var guild = joined.Guild!;
         var member = guild.Member(session.CharacterId)!;
         // The body names the member at the inviter while both stand in one scene; else its id, a body of nobody.

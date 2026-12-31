@@ -1,6 +1,7 @@
 using Legacy.Server.Configuration;
 using Legacy.Server.Diagnostics;
 using Legacy.Server.Domain;
+using Legacy.Server.Game;
 
 namespace Legacy.Server.Battle;
 
@@ -29,7 +30,8 @@ public static class WeaponBasicStats
     public static GearStatLine LineOf(WeaponInstance? copy) => copy is null
         ? GearStatLine.Zero
         : new GearStatLine(copy.AttackBaseValueDelta, copy.DamageBaseValueDelta, copy.DefenseBaseValueDelta, copy.LifeBaseValueDelta,
-            copy.MusouBaseValueDelta, copy.SpeedBaseValueDelta, copy.JumpAbilityBaseValueDelta);
+            copy.MusouBaseValueDelta, copy.SpeedBaseValueDelta, copy.JumpAbilityBaseValueDelta)
+            + ForgeChiRules.BattleBonus(copy);
 
     public static ParticipantLoadout? WithBasic(ParticipantLoadout? loadout)
     {

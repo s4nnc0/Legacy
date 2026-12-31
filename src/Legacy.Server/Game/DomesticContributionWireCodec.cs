@@ -37,7 +37,7 @@ public static class DomesticContributionWireCodec
         writer.WriteBytes(appearance);
 
         // The name the page puts at its head.
-        var encoded = Encoding.UTF8.GetBytes(character.Name);
+        var encoded = Encoding.UTF8.GetBytes(Login.CharacterNames.Wire(character.Name));
         if (encoded.Length > MaximumNameLength)
             encoded = encoded[..MaximumNameLength];
         writer.WriteBytes(encoded);

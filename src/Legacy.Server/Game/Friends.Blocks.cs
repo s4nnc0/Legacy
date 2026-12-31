@@ -45,6 +45,8 @@ public static partial class Friends
             var dot = name.LastIndexOf('.');
             if (!byOrigin && found is null && dot > 0)
                 found = FriendStore.Named(repository, name[..dot]);
+            // testing.characterNames client10: the one open character whose longer stored name the client shows as this one.
+            if (Login.CharacterNames.On && found is null) found = TownChat.ShownAs(session.ConnectionId, name, origin, repository);
             if (found is null)
                 return BlockRefused(session, FriendBlocks.BlockRequest, sequence, FriendBlocks.NoSuchCharacter);
             if (found.CharacterId == session.CharacterId)

@@ -96,7 +96,7 @@ public static class BlacksmithRepairWireCodec
         return true;
     }
 
-    public static byte[] BuildResult(int sequence, int countUsed, long goldUsed)
+    public static byte[] BuildResult(int sequence, int countUsed, long goldUsed, bool speedSpecial = false)
     {
         var writer = new NetworkPacketWriter();
         writer.WriteUInt16(ResultOpcode);
@@ -106,7 +106,7 @@ public static class BlacksmithRepairWireCodec
         writer.WriteUInt16(0);
         writer.WriteByte(checked((byte)countUsed));
         writer.WriteUInt32(Wire(goldUsed));
-        writer.WriteByte(0);
+        writer.WriteByte(speedSpecial ? (byte)1 : (byte)0);
         return writer.ToArray();
     }
 

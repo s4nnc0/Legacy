@@ -22,6 +22,9 @@ public sealed partial class PersistenceGateway
     internal GuildResult DisbandGuild(FriendKey master, TimeSpan wait) =>
         TradeGuild(nameof(DisbandGuild), master, () => GuildStore.Disband(_inner, master, wait));
 
+    internal GuildResult ChangeGuildMember(FriendKey actor, int target, GuildStep step, byte rank, TimeSpan wait) =>
+        TradeGuild(nameof(ChangeGuildMember), actor, () => GuildStore.Change(_inner, actor, target, step, rank, wait));
+
     private GuildResult TradeGuild(string call, FriendKey key, Func<GuildResult> write)
     {
         Admit();

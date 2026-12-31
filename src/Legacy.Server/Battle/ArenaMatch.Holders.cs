@@ -205,7 +205,7 @@ public sealed partial class ArenaMatch
         if (Holds(others, heir) && UsableSeat(heir))
             return heir;
         var (x, z) = LeaderPlace(group);
-        return PopulatedSeats(-1).Select(item => item.Participant).Where(participant => !_gone[participant] && Holds(others, participant))
+        return PopulatedSeats(-1).Select(item => item.Participant).Where(participant => !_gone[participant] && Holds(others, participant) && !Silent(participant, now))
             .OrderBy(participant => _down[participant] ? 1 : 0).ThenBy(participant => Square(_positions[participant], x, z))
             .ThenBy(participant => participant).FirstOrDefault(NoOwner);
     }

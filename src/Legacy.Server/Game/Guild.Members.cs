@@ -34,6 +34,7 @@ public static partial class Guild
             return RefuseWrite(session, LeaveRequest, sequence, left);
         GuildDirectory.Take(repository, left);
         GuildPresence.Forget(session.CharacterId);
+        if (GuildTag.On) GuildTag.Show([session.CharacterId]);
         var (name, origin) = GuildWire.LineOf(seat.Member);
         Tell(left.Guild!, session.CharacterId, GuildWire.BuildMemberLeft(name, origin));
         Note($"guild: Game[{session.ConnectionId}] left guild {left.GuildId} ({left.Guild!.Members.Count} members).");
@@ -57,8 +58,10 @@ public static partial class Guild
         Tell(guild, session.CharacterId, GuildWire.BuildGuildEnded());
         foreach (var member in guild.Members)
             GuildPresence.Forget(member.CharacterId);
+        if (GuildTag.On) GuildTag.Show([.. guild.Members.Select(member => member.CharacterId)]);
         Note($"guild: Game[{session.ConnectionId}] disbanded guild {ended.GuildId} ({guild.Members.Count} members, {invitations} invitation(s) ended).");
-        return new GameProtocolResult([new GameOutboundFrame([GuildWire.BuildResult(sequence, 0), GuildWire.BuildDisbandDecided(), GuildWire.BuildDisbanded(sequence)], TimeSpan.Zero)]);
+        return new GameProtocolResult([new GameOutboundFrame([GuildWire.BuildResult(sequence, 0), GuildWire.BuildDisbandDecided(), GuildWire.BuildDisbanded(sequence),
+            GameWireCodec.BuildSceneControlReady()], TimeSpan.Zero)]);
     }
 
     /// <summary>A write the storage refused although the guild in memory allowed it.</summary>

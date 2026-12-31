@@ -67,6 +67,19 @@ internal static class FriendPresence
                 states[id] = FriendsWire.InAction;
     }
 
+    /// <summary>How many characters are away in a battle now: marked, within the grace, without an open Game connection.</summary>
+    public static int AwayNow()
+    {
+        if (AwayInBattle.IsEmpty)
+            return 0;
+        var now = FriendRequests.Clock();
+        var grace = (long)PartyRegistry.BattleGrace.TotalMilliseconds;
+        var marked = AwayInBattle.Where(mark => now - mark.Value < grace).Select(mark => mark.Key).ToHashSet();
+        if (marked.Count > 0)
+            marked.ExceptWith(ScenePresence.ScenesOfCharacters(marked).Keys);
+        return marked.Count;
+    }
+
     /// <summary>How many characters are marked away in a battle.</summary>
     internal static int Marked => AwayInBattle.Count;
 

@@ -50,7 +50,7 @@ public static partial class ArenaProtocol
         }
         ScheduleSendBack(way);
         var who = PeerRecords.Reader(repository).GetCharacter(gone.Account, gone.Character);
-        var name = who?.Name ?? "";
+        var name = Login.CharacterNames.Wire(who?.Name ?? "");
         var origin = FriendBlocks.AnswerOrigin(who?.Origin ?? 0);
         ScenePresence.TryPush(gone.ConnectionId,
             [RoomCommandsWire.BuildRemovedPush(room.Id, GameWireCodec.PlayerEntityId, origin, name, [])], null);

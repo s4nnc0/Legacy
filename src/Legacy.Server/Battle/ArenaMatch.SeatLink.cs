@@ -116,6 +116,7 @@ public sealed partial class ArenaMatch
         lock (_gate)
         {
             if (participant is < 0 or >= ArenaBattleCodec.RoleCount) return;
+            HeardFrom(participant, _clock());
             var link = LinkOf(participant);
             switch (reason)
             {

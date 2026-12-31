@@ -105,6 +105,7 @@ public sealed partial class ArenaNpcField
         /// <summary>Under wide: the Life each member kept when the group went quiet (0: none kept).</summary>
         public ushort[]? Kept { get; set; }
         public int Leader => Source.GroupSize - 1;
+        public bool PracticeOfficer => Source is { Prototype: 104, Team: 2, GroupSize: 1, Base: < 0 };
         public bool IsSoldier => Source.Role == CampaignUnitRole.Soldier;
         public int Priority => Source.Role switch
         {
@@ -288,8 +289,8 @@ public sealed partial class ArenaNpcField
         if (players.Count == 0 || !force && now - _lastStream < StreamInterval)
             return (retired, spawned);
         _lastStream = now;
-        // Only soldier formations come back (field formations and the squads of a troops base that still stands), the whole formation some
-        // time after its captain fell.
+        // The practice officer and soldier formations come back (field formations and the squads of a troops base that still stands), the
+        // whole formation some time after its captain fell.
         foreach (var group in _groups.Where(group => group.LeaderDown && group.CaptainDownAt is not null && now >= group.ReturnAt &&
                      Returns(group)))
         {
@@ -298,9 +299,9 @@ public sealed partial class ArenaNpcField
             if (group.Active && now - group.LastFight < EngagementHold)
                 continue;
             if (!MajorTimed(group))
-            if (HoldsReturn(group, now))
+            if (!group.PracticeOfficer && HoldsReturn(group, now))
                 continue;
-            if (HoldsPresence(group, players, now)) continue;
+            if (!group.PracticeOfficer && HoldsPresence(group, players, now)) continue;
             if (ReservePool && !TakeBaseReserve(group, now)) continue;
             var survivors = group.Alive.Count(alive => alive);
             var wasActive = group.Active;
@@ -510,6 +511,7 @@ public sealed partial class ArenaNpcField
             group.ReturnAt = now + (group.Source.Base >= 0 ? BaseTroopReturn : FieldTroopReturn);
             if (RespawnTimed) group.ReturnAt = FieldReturnAt(group, now);
             if (ReservePool) group.ReturnAt = BaseReserveReturnAt(group, now);
+            if (group.PracticeOfficer) group.ReturnAt = now + TimeSpan.FromSeconds(5);
             Log?.Invoke($"troop captain down: object {group.Source.ObjectId} proto {group.Source.Prototype} team {group.Source.Team}" +
                 $"{(group.Source.Base >= 0 ? $" base {group.Source.Base}" : "")}; the formation returns at {group.ReturnAt:HH:mm:ss}");
         }
@@ -721,6 +723,7 @@ public sealed partial class ArenaNpcField
     }
 
     private bool Returns(Group group) =>
+        group.PracticeOfficer ||
         group.Source.Role == CampaignUnitRole.Soldier &&
         (group.Source.Base < 0 || group.Source.Base < _bases.Length && _bases[group.Source.Base].Definition.Type == 2 &&
             _bases[group.Source.Base].Garrison.Contains(group) || group.Source.Base >= _bases.Length);

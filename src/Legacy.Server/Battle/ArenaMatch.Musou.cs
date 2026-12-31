@@ -35,6 +35,7 @@ public sealed partial class ArenaMatch
     /// <summary>The charge of every living player that holds L: event 38 as the gauge rises.</summary>
     private void ChargeMusou(DateTimeOffset now, Dictionary<long, List<byte[]>> outbound)
     {
+        _chargedAt = now;
         foreach (var seat in PopulatedSeats(-1))
         {
             var p = seat.Participant;

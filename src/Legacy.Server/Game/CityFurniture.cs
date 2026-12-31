@@ -17,9 +17,23 @@ public static class CityFurniture
     {
         public int Account;
         public int Character;
-        public int NextBatch;
         public int LastPurchase = int.MinValue;
         public Issued? Catalog;
+
+        /// <summary>The stock in this session's random order, and the batch of the next opening; a new order after the last.</summary>
+        public ushort[] Order = [];
+        public int NextBatch;
+
+        public ushort[] Draw()
+        {
+            if (Order.Length == 0 || NextBatch >= CityFurnitureCatalog.BatchCount)
+            {
+                Order = [.. CityFurnitureCatalog.All];
+                Random.Shared.Shuffle(Order);
+                NextBatch = 0;
+            }
+            return Order.Skip(NextBatch++ * CityFurnitureCatalog.BatchSize).Take(CityFurnitureCatalog.BatchSize).ToArray();
+        }
     }
 
     private static readonly ConditionalWeakTable<GameSessionContext, ShopSession> Sessions = new();
@@ -56,7 +70,6 @@ public static class CityFurniture
             state.Account = session.AccountId;
             state.Character = session.CharacterId;
             state.Catalog = null;
-            state.NextBatch = 0;
             state.LastPurchase = int.MinValue;
         }
         var sequence = BinaryPrimitives.ReadInt32BigEndian(packet[2..]);
@@ -74,13 +87,11 @@ public static class CityFurniture
             if (character is null || economy is null)
                 return false;
             var rows = HouseForgeFurniture.RowsOf(character, house);
-            var batch = state.NextBatch;
-            var offers = CityFurnitureCatalog.Batch(batch);
+            var offers = state.Draw();
             result = GameProtocolResult.One(CityFurnitureWireCodec.Catalog(sequence, economy, house, rows, offers));
             state.Catalog = new(world, session.AccountId, session.CharacterId, character.CreatedAt,
                 session.CurrentSceneKey, target, packet[8], house, offers);
-            state.NextBatch = (batch + 1) % CityFurnitureCatalog.BatchCount;
-            ConsoleLog.Info($"Game[{session.ConnectionId}] Furniture shop: batch {batch + 1}/{CityFurnitureCatalog.BatchCount}, " +
+            ConsoleLog.Info($"Game[{session.ConnectionId}] Furniture shop: draw {state.NextBatch}/{CityFurnitureCatalog.BatchCount}, " +
                 $"{offers.Length} offers at {CityFurnitureCatalog.Price} Legacy Points; {rows.Count} owned, {CityFurnitureCatalog.HouseLimit(house)} limit.");
             return true;
         }

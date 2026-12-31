@@ -67,13 +67,13 @@ public static partial class ArenaResultsProtocol
                 var at = FirstBattleResultsCodec.HeaderLength + (section * OtherTeamRow + index) * RowLength;
                 var name = blob.AsSpan(at, FirstBattleResultsCodec.NameLength);
                 var written = 0;
-                foreach (var rune in row.Name.EnumerateRunes())
+                foreach (var rune in Login.CharacterNames.Wire(row.Name).EnumerateRunes())
                 {
                     if (written + rune.Utf8SequenceLength >= name.Length) break;
                     written += rune.EncodeToUtf8(name[written..]);
                 }
                 BinaryPrimitives.WriteInt32BigEndian(blob.AsSpan(at + 39), row.CharacterId);
-                BinaryPrimitives.WriteInt16BigEndian(blob.AsSpan(at + 43), characters(row.AccountId, row.CharacterId)?.Origin ?? 0);
+                BinaryPrimitives.WriteInt16BigEndian(blob.AsSpan(at + 43), SafeLook.Origin(characters(row.AccountId, row.CharacterId)?.Origin ?? 0));
                 BinaryPrimitives.WriteUInt16BigEndian(blob.AsSpan(at + 49), (ushort)Math.Min(row.TotalKnockouts, ushort.MaxValue));
                 blob[at + 51] = (byte)Math.Min(row.Knockouts, 255);
                 blob[at + 52] = (byte)Math.Min(row.Withdrawals, 255);

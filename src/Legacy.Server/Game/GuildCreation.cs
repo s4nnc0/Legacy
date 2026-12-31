@@ -76,6 +76,7 @@ public static class GuildCreation
             });
         GuildDirectory.Take(repository, formed);
         GuildPresence.Arrived(session.CharacterId);
+        if (GuildTag.On) GuildTag.Show([session.CharacterId]);
         var guild = formed.Guild!;
         Guild.Note($"guild: Game[{session.ConnectionId}] formed guild {guild.Id} (motto {motto}).");
         return new GameProtocolResult([GuildLogin.Frame(session, [], GuildWire.BuildFormed(sequence, guild.Id, guild.Name),

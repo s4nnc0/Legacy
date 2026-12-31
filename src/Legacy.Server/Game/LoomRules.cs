@@ -11,7 +11,10 @@ public static class LoomRules
     public const ushort LoomTemplate = 60, HandLoomTemplate = 61, HeavyLoomTemplate = 75, MastersLoomTemplate = 226;
 
     /// <summary>The Masters Loom's tier: the client's text 26:1168 "…to +8.", or 10 under testing.loomFurniture mastersAll.</summary>
-    public const byte MastersTier = 8, MastersAllTier = 10;
+    public const byte MastersTier = 8;
+
+    /// <summary>The tier no +level of the loaded table exceeds: 10, or 11 with the expanded table's +11 pieces.</summary>
+    public static byte MastersAllTier => (byte)Math.Max(MaximumEnhancement, (int)_highest);
 
     public const byte MaximumElementLevel = 5;
 
@@ -22,6 +25,7 @@ public static class LoomRules
     private const int RecordLength = 45;
 
     private static byte[] _enhancements = [];
+    private static byte _highest;
     private static ClientGearCatalog? _catalog;
 
     public static IReadOnlyList<ushort> Scrolls { get; } = [64, 65, 66, 289, 290];
@@ -117,11 +121,11 @@ public static class LoomRules
         }
         var file = File.ReadAllBytes(path);
         var catalog = ClientGearCatalog.Load(clientRoot);
-        LoadTable(file);
+        LoadTable(file, catalog.HasZGear);
         _catalog = catalog;
     }
 
-    internal static void LoadTable(ReadOnlySpan<byte> file)
+    internal static void LoadTable(ReadOnlySpan<byte> file, bool extendedCatalog = false)
     {
         if (file.Length < HeaderLength)
             throw new InvalidDataException("The gear table is shorter than its header.");
@@ -136,11 +140,12 @@ public static class LoomRules
         {
             var record = file.Slice(HeaderLength + index * RecordLength, RecordLength);
             var enhancement = BinaryPrimitives.ReadUInt32LittleEndian(record[8..]);
-            if (enhancement > MaximumEnhancement)
+            if (enhancement > (extendedCatalog ? 11u : MaximumEnhancement))
                 throw new InvalidDataException($"Gear record {index} has the +level {enhancement}.");
             table[BinaryPrimitives.ReadUInt16LittleEndian(record[1..])] = (byte)enhancement;
         }
         _enhancements = table;
+        _highest = table.Max();
         Pieces = count;
     }
 

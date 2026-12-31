@@ -30,7 +30,7 @@ public sealed class WeaponLoanPolicy
 {
     public const int Families = 30;
     public const byte CorruptionFamily = 31;
-    private const int MaximumId = 432;
+    internal const int MaximumId = 432;
 
     private readonly bool[] _allowed;
     private readonly WeaponLine?[] _lineOf;
@@ -67,8 +67,11 @@ public sealed class WeaponLoanPolicy
     /// The weapon rows of <paramref name="catalog"/> a battle can carry for both sexes: an action set with a Musou gauge.
     /// </summary>
     public static bool PlayableInBattle(ushort catalogId) =>
-        BattleMusouCatalog.ForWeapon(catalogId, 0) is { ActionSet: >= 69 and <= 192 } &&
-        BattleMusouCatalog.ForWeapon(catalogId, 1) is { ActionSet: >= 69 and <= 192 };
+        BattleMusouCatalog.ForWeapon(catalogId, 0) is { ActionSet: >= 69 and <= 204 } &&
+        BattleMusouCatalog.ForWeapon(catalogId, 1) is { ActionSet: >= 69 and <= 204 };
+
+    /// <summary>The lines only the expanded client completes: 26/1 and 32..34.</summary>
+    public static bool IsAddition(int family, int variant) => (family, variant) == (26, 1) || family is >= 32 and <= 34;
 
     public static WeaponLoanPolicy Build(ClientWeaponCatalog catalog, WeaponTestingSet set, Func<ushort, bool> playable)
     {
@@ -80,6 +83,9 @@ public sealed class WeaponLoanPolicy
         var excluded = new List<string>();
         void Add(int family, int variant)
         {
+            if (IsAddition(family, variant) &&
+                !(catalog.TryGet(WeaponLine.IdOf(family, variant, 0), out var first) && first.IsReleased))
+                return;
             var ids = new ushort[WeaponLine.Ranks];
             for (var rank = 0; rank < WeaponLine.Ranks; rank++)
             {
@@ -90,7 +96,7 @@ public sealed class WeaponLoanPolicy
                     excluded.Add($"{id} (table 4 does not name {family}/{variant} rank {rank})");
                     continue;
                 }
-                if (!ParticipantLoadout.IsPlayerWeapon(id) || !playable(id))
+                if (!(ParticipantLoadout.IsPlayerWeapon(id) || IsAddition(family, variant)) || !playable(id))
                 {
                     excluded.Add($"{id} (no action set or Musou gauge for both sexes)");
                     continue;
@@ -104,10 +110,12 @@ public sealed class WeaponLoanPolicy
         }
         for (var family = 1; family <= Families; family++)
             for (var variant = 0; variant <= 1; variant++)
-                if ((family, variant) != (26, 1))
-                    Add(family, variant);
+                Add(family, variant);
         if (set == WeaponTestingSet.PlayableWithCorruption)
             Add(CorruptionFamily, 0);
+        for (var family = 32; family <= 34; family++)
+            for (var variant = 0; variant <= 1; variant++)
+                Add(family, variant);
         return new WeaponLoanPolicy(set, lines, excluded);
     }
 }

@@ -36,7 +36,7 @@ public sealed partial class PostgresGameRepository
     /// One purchase, all or nothing: the piece is checked as the JSON storage checks it, then the worn pieces and the piece become owned
     /// rows and the price leaves the gold.
     /// </summary>
-    internal TailorGearStore.Result BuyTailorGear(CharacterProgressIdentity identity, ushort id, ClientGearCatalog catalog)
+    internal TailorGearStore.Result BuyTailorGear(CharacterProgressIdentity identity, ushort id, ClientGearCatalog catalog, uint price)
     {
         EnsureOwnedGearTable();
         return Run((connection, transaction) =>
@@ -56,7 +56,7 @@ public sealed partial class PostgresGameRepository
                 return new TailorGearStore.Result(TailorGearStore.Outcome.AlreadyOwned, economy);
             if (groups[part].Length >= GearSlots.Capacity)
                 return new TailorGearStore.Result(TailorGearStore.Outcome.Full, economy);
-            if (economy.Gold < TailorGearPreview.Price)
+            if (economy.Gold < price)
                 return new TailorGearStore.Result(TailorGearStore.Outcome.InsufficientGold, economy);
 
             // The worn pieces become rows too, so a piece the Wardrobe later takes off stays owned; then the piece bought.
@@ -64,7 +64,7 @@ public sealed partial class PostgresGameRepository
                 foreach (var piece in groups[group])
                     AddOwnedGear(connection, transaction, identity.CharacterId, piece);
             AddOwnedGear(connection, transaction, identity.CharacterId, id);
-            WriteEconomy(connection, transaction, identity.CharacterId, economy.Gold - TailorGearPreview.Price, economy.LegacyPoints,
+            WriteEconomy(connection, transaction, identity.CharacterId, economy.Gold - price, economy.LegacyPoints,
                 economy.Items.ToDictionary(item => item.ItemId, item => item.Quantity));
             TouchCharacter(connection, transaction, identity.CharacterId);
             return new TailorGearStore.Result(TailorGearStore.Outcome.Bought, ReadEconomy(connection, transaction, identity.CharacterId));

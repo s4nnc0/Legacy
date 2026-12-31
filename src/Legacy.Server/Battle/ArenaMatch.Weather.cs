@@ -44,11 +44,12 @@ public sealed partial class ArenaMatch
     public const int WeatherTraceLines = 24;
 
     /// <summary>RandomCycle: the weights of the drawn weather, in the order of <see cref="CycleWeathers"/>.</summary>
-    private const int ClearChance = 20;
-    private const int CloudyChance = 20;
-    private const int RainChance = 20;
-    private const int SnowChance = 20;
-    private const int FogChance = 20;
+    // Relative weights out of 200: 30%, 20%, 22.5%, 22.5%, 5%.
+    private const int ClearChance = 60;
+    private const int CloudyChance = 40;
+    private const int RainChance = 45;
+    private const int SnowChance = 45;
+    private const int FogChance = 10;
     private static readonly int[] CycleWeights = [ClearChance, CloudyChance, RainChance, SnowChance, FogChance];
 
     /// <summary>The weathers of <see cref="CycleWeights"/>: 0 clear, 1 cloudy, 2 rain, 3 snow, 4 fog (event 5's values).</summary>
@@ -118,8 +119,8 @@ public sealed partial class ArenaMatch
                 "stays 0; the rain ends once, event 5 = 0 to every populated seat at a moment seeded by the match id between 35 % and " +
                 "65 % of the time limit, and a later population gets no event 5",
             WeatherTestingRule.RandomCycle => "each battle draws its season (configuration byte 15, 0..3) and its time of day (world byte " +
-                "7: 5, the night, in half the battles, else 0..4) into every bootstrap of it, and its weather, one in five each of clear, " +
-                $"cloudy, rain, snow and fog, with {carriers}: world byte 6 stays 0 and event 5 in each seat's population answer after " +
+                "7: 5, the night, in half the battles, else 0..4) into every bootstrap of it, and its weather, clear 30 %, cloudy 20 %, " +
+                $"rain 22.5 %, snow 22.5 %, fog 5 %, with {carriers}: world byte 6 stays 0 and event 5 in each seat's population answer after " +
                 "event 43 gives a weather that is not clear; the rain ends once, event 5 = 0 to every populated seat at a moment seeded " +
                 "by the match id between 35 % and 65 % of the time limit, and a later population gets no event 5; cloudy, snow and fog " +
                 "last the battle; under aiSeed seeded the draws are seeded by the match id",

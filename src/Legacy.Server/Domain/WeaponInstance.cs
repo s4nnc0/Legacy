@@ -13,6 +13,7 @@ public sealed record WeaponInstance : IJsonOnDeserialized
     public const byte MaximumElementalSpecialUpgradeBars = 5;
     public const byte MaximumChiLevel = 3;
     public const byte MaximumChiType = 3;
+    public const byte MaximumChiSpeedBonus = 5;
     public const byte MaximumDurability = 100;
     public const byte MaximumStoredChiProgress = 100;
     public const byte KnownEmblemModificationFlagsMask = 0b0000_0111;
@@ -86,7 +87,11 @@ public sealed record WeaponInstance : IJsonOnDeserialized
     public byte StoredChiProgress { get; init; }
 
     public byte ReservedC8 { get; init; }
+    [JsonIgnore]
+    public bool ChiDegraded => ReservedC8 != 0;
     public byte ReservedC9 { get; init; }
+    [JsonIgnore]
+    public byte ChiSpeedBonus => ReservedC9;
     public byte ReservedC11 { get; init; }
 
     [JsonIgnore]
@@ -216,8 +221,10 @@ public sealed record WeaponInstance : IJsonOnDeserialized
         ValidateAtMost(ChiType, MaximumChiType, nameof(ChiType));
         ValidateAtMost(StoredChiProgress, MaximumStoredChiProgress, nameof(StoredChiProgress));
 
-        ValidateReservedByte(ReservedC8, nameof(ReservedC8));
-        ValidateReservedByte(ReservedC9, nameof(ReservedC9));
+        ValidateAtMost(ReservedC8, 1, nameof(ReservedC8));
+        if (ChiDegraded && (ChiLevel == 0 || ChiType == 0))
+            throw new InvalidDataException($"Weapon {Id} has degraded Chi without active Chi.");
+        ValidateAtMost(ReservedC9, MaximumChiSpeedBonus, nameof(ReservedC9));
         ValidateReservedByte(ReservedC11, nameof(ReservedC11));
         return this;
     }

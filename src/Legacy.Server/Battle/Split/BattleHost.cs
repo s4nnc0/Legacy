@@ -133,6 +133,8 @@ public static class BattleHost
         solos.Attach(new LinkServerPveSends(linkServer));
         LinkMatchRoutes.Install(linkServer, battles);
         LinkPveRoutes.Install(linkServer, solos);
+        // testing.battleTell live: the tells into and out of the battles here (LinkTells.cs).
+        if (BattleTell.Live) LinkTells.InstallBattle(linkServer);
         // The Battle protocol's Campaign end holds 64:02 of a battle placed here until the town's arming.
         using var held = RemotePve.Activate(solos);
         health.Start();

@@ -11,7 +11,7 @@ namespace Legacy.Server.Game;
 public static class CityCommunalLoom
 {
     /// <summary>The loom tier of the lists: every +level of the catalog at its own rate (a +10 piece is dyed here too).</summary>
-    public const byte Tier = LoomRules.MastersAllTier;
+    public static byte Tier => LoomRules.MastersAllTier;
 
     /// <summary>The rolls of an attempt, each of 100, in the House Loom's order.</summary>
     internal static Func<int, int> Roll { get; set; } = bound => Random.Shared.Next(bound);

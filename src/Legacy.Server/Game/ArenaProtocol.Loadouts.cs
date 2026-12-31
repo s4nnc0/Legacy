@@ -18,6 +18,7 @@ public static partial class ArenaProtocol
     {
         _weaponCatalog = weapons ?? throw new ArgumentNullException(nameof(weapons));
         _gearCatalog = gear ?? throw new ArgumentNullException(nameof(gear));
+        ParticipantLoadout.UseTable(weapons);
     }
 
     /// <summary>The frozen loadout of a launching participant; null when the catalogs are not configured.</summary>

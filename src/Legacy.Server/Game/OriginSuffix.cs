@@ -65,7 +65,7 @@ public static class OriginSuffix
     public static string Qualified(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return Qualified(character.Name, character.Origin, character.ServerId);
+        return Qualified(Login.CharacterNames.Wire(character.Name), character.Origin, character.ServerId);
     }
 
     public static string Qualified(string name, int origin, int serverId) =>
@@ -74,6 +74,7 @@ public static class OriginSuffix
     public static bool IsQualified(ReadOnlySpan<byte> wireName, string name)
     {
         ArgumentNullException.ThrowIfNull(name);
+        name = Login.CharacterNames.Wire(name);
         foreach (var origin in Origins)
         {
             var bytes = Encoding.UTF8.GetBytes(Qualified(name, origin, 0));

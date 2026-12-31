@@ -74,7 +74,7 @@ public sealed partial class ArenaMatch
         var bestKey = (5, long.MaxValue);
         for (var p = 0; p < ArenaBattleCodec.RoleCount; p++)
         {
-            if (p == excluded || !IsEnemyCandidate(p, source.Team)) continue;
+            if (p == excluded || !IsEnemyCandidate(p, source.Team) || Silent(p, now)) continue;
             if (!Holds(holders, p)) continue;
             var tier = AuthorityTier(p, group, source, ai, keeping: false, now);
             if (tier == 4 && GroupDistance(p, group) > (long)EnemyWatch * EnemyWatch) continue;
@@ -92,7 +92,7 @@ public sealed partial class ArenaMatch
         var bestDistance = long.MaxValue;
         foreach (var seat in PopulatedSeats(excluded))
         {
-            if (_gone[seat.Participant] || living && _down[seat.Participant]) continue;
+            if (_gone[seat.Participant] || living && _down[seat.Participant] || Silent(seat.Participant, _clock())) continue;
             if (!Holds(holders, seat.Participant)) continue;
             var distance = GroupDistance(seat.Participant, group);
             if (distance < bestDistance) (best, bestDistance) = (seat.Participant, distance);
@@ -113,9 +113,11 @@ public sealed partial class ArenaMatch
         var state = AuthorityOf(group);
         var holders = HolderMask(group);
         // A seat whose view does not hold the group has no record of it: it is absent here.
-        bool Enemy(int p) => IsEnemyCandidate(p, team) && Holds(holders, p);
+        bool Enemy(int p) => IsEnemyCandidate(p, team) && Holds(holders, p) && !Silent(p, now);
         if (!UsableSeat(owner) || !Holds(holders, owner))
             return ChooseOwner(group, owner, now) is >= 0 and var heir ? new Decision(heir, P0, "owner gone", true) : keep;
+        if (Silent(owner, now))
+            return ChooseOwner(group, owner, now) is >= 0 and var reporting ? new Decision(reporting, P0, SilentOwnerReason, true) : keep;
 
         // Enemies near the group keep it from a friend of its team (friend guard).
         var enemyNear = false;
@@ -219,7 +221,7 @@ public sealed partial class ArenaMatch
         foreach (var seat in PopulatedSeats(owner))
         {
             var p = seat.Participant;
-            if (_down[p] || _gone[p] || !Holds(holders, p)) continue;
+            if (_down[p] || _gone[p] || !Holds(holders, p) || Silent(p, now)) continue;
             var distance = GroupDistance(p, group);
             if (distance > (long)CustodyNear * CustodyNear || distance * 4 > ownerDistance) continue;
             var friend = !IsEnemyTeam(p, team);
@@ -281,7 +283,8 @@ public sealed partial class ArenaMatch
                 if (apply && living.Count > 0) AdoptOrphan(group, living, now, outbound);
                 continue;
             }
-            if (RolesOf(group).Any(role => _transferTo[role] >= 0)) continue;
+            if (apply && SilentMembersFollow(group, owner, living, now, outbound)) continue;
+            if (RolesOf(group).Any(role => _transferTo[role] >= 0) && !Silent(owner, now)) continue;
             // Between the one-second passes only the groups with a pending want are looked at again.
             if (!full && state.WantHeir < 0) continue;
             if (full && state.LegacyEpoch != _authorityEpoch &&
@@ -349,7 +352,7 @@ public sealed partial class ArenaMatch
         if (ready.Count == 0) return;
 
         var perHeir = new Dictionary<int, int>();
-        var started = 0;
+        var started = SilentStarted(perHeir);
         var moves = new List<(ushort Role, int Owner, int Heir)>();
         foreach (var (group, decision, state) in ready.OrderBy(item => item.Decision.Priority).ThenBy(item => item.State.WantSince))
         {
@@ -388,7 +391,9 @@ public sealed partial class ArenaMatch
             }
             if (decision.Priority == P0)
             {
-                AdoptOrphan(group, living.Count > 0 ? living : [decision.Heir], now, outbound, decision.Heir);
+                if (Silent(owner, now)) TakeFromSilent(group, now);
+                AdoptOrphan(group, living.Count > 0 ? living : [decision.Heir], now, outbound, decision.Heir,
+                    decision.Reason == SilentOwnerReason ? "had a silent owner" : "had no owner");
             }
             else
             {

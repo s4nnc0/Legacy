@@ -819,6 +819,8 @@ internal sealed class OnlineRegistry
             var field = reply.AsSpan(offset + 8, NameFieldLength);
             var end = field.IndexOf((byte)0);
             var name = Encoding.UTF8.GetString(end >= 0 ? field[..end] : field);
+            // testing.characterNames client10: the record holds the first ten letters; the list keeps the whole stored name.
+            if (CharacterNames.On) name = StoredCharacters.WholeName(id, name);
             // testing.sameName retail: "name.suffix" as the client shows it, from the record's origin (+40) and server id (+44).
             if (SameName.Retail && name.Length > 0 && length > PrimaryServerIdOffset)
                 name = OriginSuffix.Qualified(name, BinaryPrimitives.ReadInt16BigEndian(reply.AsSpan(offset + PrimaryOriginOffset, 2)), reply[offset + PrimaryServerIdOffset]);

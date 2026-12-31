@@ -50,7 +50,7 @@ public static class CityForceRecords
                 if (opcode == GameOpcode.RoomState)
                 {
                     offset = ServerTypeOffset;
-                    value = CityPeachNymph.IsPeachGarden(session.CurrentSceneKey) ? PeachGardenServerType : force;
+                    value = CityPeachNymph.IsPeachGarden(session.CurrentSceneKey) ? PeachGardenServerType : session.VisitCamp is >= 1 and <= 3 ? session.VisitCamp : force;
                 }
                 else
                 {

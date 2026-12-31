@@ -187,7 +187,7 @@ public sealed partial class ArenaMatch
             return;
         }
         // Each group goes to the enemy that can fight it, else to the living player nearest to the leaver.
-        var nearest = seats.OrderBy(participant => _down[participant] ? 1 : 0)
+        var nearest = seats.OrderBy(HeirRank)
             .ThenBy(participant => Square(_positions[participant], _positions[leaving].X, _positions[leaving].Z))
             .ThenBy(participant => participant).First();
         var heirs = new Dictionary<ushort, int>();
@@ -432,7 +432,7 @@ public sealed partial class ArenaMatch
                         _releasedInReport[role] = true;
                         _anyReleasedInReport = true;
                         // The old owner let the role go: the new one takes it (event 31, then event 43 below).
-                        var heir = _seats[wanted] is { Populated: true, Connected: true } ? wanted : FallbackOwner(role, -1);
+                        var heir = _seats[wanted] is { Populated: true, Connected: true } && !Silent(wanted, now) ? wanted : FallbackOwner(role, -1);
                         if (ViewsOn) heir = HeldHeir(role, ExitOf(role) ? participant : -1, heir, bound: false);
                         _transferTo[role] = NoOwner;
                         _handoverAt[role] = default;
@@ -500,6 +500,7 @@ public sealed partial class ArenaMatch
                 ViewOf(participant).TryLocal(role, out var local))
                 Queue(outbound, participant, ArenaBattleCodec.Handover(new ArenaBattleCodec.Events(), (byte)target, local));
         }
+        if (HandsOverSilent) SilentTick(now);
         CheckStalledHandovers(now, outbound);
         if (now >= _nextOwnershipCheck)
         {

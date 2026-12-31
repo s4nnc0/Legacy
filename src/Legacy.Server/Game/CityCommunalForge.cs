@@ -15,6 +15,9 @@ public static class CityCommunalForge
     /// <summary>The forge tier of the list: the Large Forge's and the Masters Forge's 6, every weapon level.</summary>
     public const byte Tier = 6;
 
+    /// <summary>The offset of the list, which the client adds to the rate it shows: none here.</summary>
+    public const uint Offset = 0;
+
     /// <summary>The rolls: success (below the shown rate), special elemental upgrade and orb kept, each of 100.</summary>
     internal static Func<int, int> Roll { get; set; } = bound => Random.Shared.Next(bound);
 
@@ -105,7 +108,7 @@ public static class CityCommunalForge
         Lists.AddOrUpdate(session, new IssuedList(world, session.AccountId, session.CharacterId, character.CreatedAt,
             session.CurrentSceneKey, target, sequence, nonce, rows, saved, orbs.ToDictionary(orb => orb.Orb, orb => orb.Held)));
         result = GameProtocolResult.One(ForgeWireCodec.BuildList(sequence, CityCommunal.ForgeTask, ordered, orbs, ore, economy.Gold,
-            new ForgeWireCodec.Profile(HouseForge.Technology, HouseForge.CraftingSkill, 0, HouseForge.TechnologyBonus, Tier, HouseForge.Offset), nonce));
+            new ForgeWireCodec.Profile(HouseForge.Technology, HouseForge.CraftingSkill, 0, HouseForge.TechnologyBonus, Tier, Offset), nonce));
         ConsoleLog.Info($"Game[{session.ConnectionId}] Communal Forge 0x{target:X8} task {CityCommunal.ForgeTask} list: {ordered.Length} weapons" +
             (skipped == 0 ? "" : $" ({skipped} left out)") + $", gold {economy.Gold}, Ore {ore}, orbs " +
             string.Join("/", orbs.Select(orb => $"{orb.Orb}:{orb.Held}")) + ".");
@@ -152,7 +155,7 @@ public static class CityCommunalForge
         var ore = ForgeRules.OreFor(rank);
         var gold = GoldFor(rank);
         var rate = ForgeRules.ShownPercent(ForgeRules.RatePercent(rank, level, HouseForge.Technology, HouseForge.CraftingSkill, Tier,
-            communal: true), (int)HouseForge.Offset);
+            communal: true), (int)Offset);
         var roll = Roll(HouseForge.RollRange);
         var success = roll < rate;
         var special = success && saved.ElementalSpecialUpgradeBars < WeaponInstance.MaximumElementalSpecialUpgradeBars &&

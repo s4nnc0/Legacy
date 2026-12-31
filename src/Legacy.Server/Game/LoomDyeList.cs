@@ -32,12 +32,12 @@ public static class LoomDyeList
         (loom != LoomTestingRule.ElementDye ? "; no effect: testing.loom is not elementDye" : "") + ").";
 
     /// <summary>The rows of the five groups of the Dye's list under DyeableFirst.</summary>
-    internal static ushort[][] RowsOf(Character character, ushort[][] listed)
+    internal static ushort[][] RowsOf(Character character, ushort[][] listed, bool onlyListed = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(listed);
         var worn = WardrobeWireCodec.EquipmentInWireOrder(character);
-        var whole = GearCloset.Rule != GearClosetTestingRule.Rows && GearCloset.PagesRule == GearClosetPagesTestingRule.Rotate;
+        var whole = !onlyListed && GearCloset.Rule != GearClosetTestingRule.Rows && GearCloset.PagesRule == GearClosetPagesTestingRule.Rotate;
         var rows = new ushort[LoomWireCodec.Groups][];
         for (var group = 0; group < rows.Length; group++)
         {

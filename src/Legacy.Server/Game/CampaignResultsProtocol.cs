@@ -37,13 +37,13 @@ public static class CampaignResultsProtocol
         blob[2] = result.IsVictory ? (byte)1 : result.IsDefeat ? (byte)3 : (byte)2;
         var name = blob.AsSpan(FirstBattleResultsCodec.HeaderLength, FirstBattleResultsCodec.NameLength);
         var written = 0;
-        foreach (var rune in character.Name.EnumerateRunes())
+        foreach (var rune in Login.CharacterNames.Wire(character.Name).EnumerateRunes())
         {
             if (written + rune.Utf8SequenceLength >= name.Length) break;
             written += rune.EncodeToUtf8(name[written..]);
         }
         BinaryPrimitives.WriteInt32BigEndian(blob.AsSpan(FirstBattleResultsCodec.CharacterIdOffset), character.Id);
-        BinaryPrimitives.WriteInt16BigEndian(blob.AsSpan(FirstBattleResultsCodec.OriginOffset), character.Origin);
+        BinaryPrimitives.WriteInt16BigEndian(blob.AsSpan(FirstBattleResultsCodec.OriginOffset), SafeLook.Origin(character.Origin));
         BinaryPrimitives.WriteUInt16BigEndian(blob.AsSpan(FirstBattleResultsCodec.KnockoutCountOffset), result.KnockoutCount);
         blob[RowByteOffset + 0] = (byte)Math.Min(255, result.OfficersDefeated);
         blob[RowByteOffset + 1] = 0;

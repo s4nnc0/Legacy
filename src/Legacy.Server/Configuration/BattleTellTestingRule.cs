@@ -13,4 +13,9 @@ public enum BattleTellTestingRule
 
     /// <summary>The line is kept and reaches the character as 6A08 kind 0 when it is back in the town.</summary>
     Hold,
+
+    /// <summary>
+    /// The line is shown in the battle at once, S2C event 50 on channel 1 with the listener's own place and "[name] " before the text.
+    /// </summary>
+    Live,
 }

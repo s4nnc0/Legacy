@@ -481,9 +481,9 @@ public static partial class ArenaWireCodec
         var row = new byte[CampaignRoomWireCodec.PlayerRowLength];
         BinaryPrimitives.WriteInt32BigEndian(row, player.Recipient ? GameWireCodec.PlayerEntityId : player.Id);
         BinaryPrimitives.WriteInt32BigEndian(row.AsSpan(4), player.Ready ? 1 : 0);
-        BinaryPrimitives.WriteInt16BigEndian(row.AsSpan(10), character.Origin);
+        BinaryPrimitives.WriteInt16BigEndian(row.AsSpan(10), SafeLook.Origin(character.Origin));
         BinaryPrimitives.WriteUInt16BigEndian(row.AsSpan(55), character.WeaponId);
-        WriteName(row.AsSpan(128, 31), character.Name);
+        WriteName(row.AsSpan(128, 31), Login.CharacterNames.Wire(character.Name));
         if (CharacterStatus.On) CharacterStatusRows.WriteRoomRow(row);
         GameWireCodec.BuildAppearancePayload(character).CopyTo(row, 167);
         WritePick(row, player);

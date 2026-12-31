@@ -155,15 +155,20 @@ public static class CityBlacksmith
             result = Refuse(BlacksmithWireCodec.UnableToProcess, "malformed, foreign or replayed request");
             return true;
         }
-        if (task == BlacksmithWireCodec.MaxTemperTask)
-        {
-            // Max Temper needs a Chi state; no copy has one on this server, so no row can reach this.
-            result = Refuse(BlacksmithWireCodec.UnableToProcess, "Max Temper needs a Chi state");
-            return true;
-        }
-        if (action.Material != 0 || !list.Saved.TryGetValue(action.Token, out var saved) || !list.Rows.TryGetValue(action.Token, out var row))
+        var maxTemper = task == BlacksmithWireCodec.MaxTemperTask;
+        if (!list.Saved.TryGetValue(action.Token, out var saved) || !list.Rows.TryGetValue(action.Token, out var row))
         {
             result = Refuse(BlacksmithWireCodec.UnableToProcess, $"token {action.Token} or material {action.Material} not issued");
+            return true;
+        }
+        if (maxTemper && !ForgeChiRules.CanMaxTemper(saved))
+        {
+            result = Refuse(BlacksmithWireCodec.UnableToProcess, "Max Temper needs a degraded Chi state");
+            return true;
+        }
+        if (maxTemper ? !BlacksmithWireCodec.Jewels.Contains(action.Material) : action.Material != 0)
+        {
+            result = Refuse(BlacksmithWireCodec.UnableToProcess, $"invalid material {action.Material} for task {task}");
             return true;
         }
         if (action.Stat is < 1 or > 5)
@@ -185,8 +190,11 @@ public static class CityBlacksmith
         var gems = BlacksmithRules.GemsForNextLevel(level);
         var updated = BlacksmithRules.WithTemperLevel(saved, action.Stat, checked((byte)(level + 1))) with
         {
-            TemperDurability = WeaponInstance.MaximumDurability,
+            // Regular temper does not restore the Chi weapon's durability.
+            TemperDurability = saved.ChiLevel == 0 ? WeaponInstance.MaximumDurability : (byte)WeaponWear.DurabilityOf(saved),
         };
+        if (maxTemper) updated = ForgeChiRules.Restore(updated);
+        var speedSpecial = updated.ChiSpeedBonus > saved.ChiSpeedBonus;
         var special = false;
         // testing.progression retail: a Temper may grant a special upgrade (Game.Scenario.RetailBlacksmith.GrantsSpecial).
         if (ProgressionRules.Retail) { if (Scenario.RetailBlacksmith.GrantsSpecial(saved, action.Stat)) { updated = BlacksmithRules.WithSpecial(updated, action.Stat, checked((byte)(BlacksmithRules.SpecialOf(saved, action.Stat) + 1))); special = true; } } else
@@ -201,10 +209,12 @@ public static class CityBlacksmith
         WeaponServiceResult outcome;
         try
         {
-            if (BlacksmithCost.Free) outcome = ((IWeaponServiceRepository)repository).ApplyWeaponService(session.AccountId, session.CharacterId,
-                list.CharacterCreatedAt, saved, updated, BlacksmithCost.NoCharge); else
+            // Preserve the Free rule for gold and normal gems.
+            var items = new List<ItemStack>();
+            if (!BlacksmithCost.Free) items.Add(new(action.Stat, gems));
+            if (maxTemper) items.Add(new(action.Material, 1));
             outcome = ((IWeaponServiceRepository)repository).ApplyWeaponService(session.AccountId, session.CharacterId,
-                list.CharacterCreatedAt, saved, updated, new WeaponServiceCharge(price, 0, [new ItemStack(action.Stat, gems)]));
+                list.CharacterCreatedAt, saved, updated, new WeaponServiceCharge(BlacksmithCost.Free ? 0 : price, 0, items));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -217,11 +227,13 @@ public static class CityBlacksmith
             case WeaponServiceOutcome.Applied:
                 result = GameProtocolResult.One(BlacksmithWireCodec.BuildTemperResult(action.Sequence, task, outcome.Economy!.Gold,
                     new ArmoryRosterEntry(WeaponUsageRule.Project(WeaponUpgradeValues.ProjectRises(updated)), row.Definition),
-                    action.Stat, special));
+                    action.Stat, special, speedSpecial));
                 ConsoleLog.Info($"Game[{session.ConnectionId}] Blacksmith temper: weapon #{saved.Id} catalog {saved.CatalogId} stat " +
                     $"{action.Stat} {level}->{level + 1}, -{price} gold (now {outcome.Economy.Gold}), -{gems} gem {action.Stat}, " +
                     $"special {(special ? "yes" : "no")}.");
                 if (BlacksmithCost.Free) ConsoleLog.Info(BlacksmithCost.FreeLine(session.ConnectionId, price, gems, action.Stat));
+                if (maxTemper) ConsoleLog.Info($"Game[{session.ConnectionId}] Max Temper: weapon #{saved.Id}, Chi restored, " +
+                    $"speed +{saved.ChiSpeedBonus}->+{updated.ChiSpeedBonus}, stone {action.Material} used.");
                 if (outcome.ArsenalCopyKept)
                     ConsoleLog.Info($"Game[{session.ConnectionId}] Arsenal Temper keep: weapon #{saved.Id} catalog {saved.CatalogId} " +
                         "is no longer the testing-arsenal copy; it is the character's own weapon from now on.");

@@ -358,6 +358,40 @@ public sealed partial class ArenaMatch
     private readonly Func<DateTimeOffset> _clock;
     private DateTimeOffset _registeredAt;
     private DateTimeOffset? _startedAt;
+    private readonly HashSet<int> _gaveBoots = [];
+    private ushort _windDummy;
+    private DateTimeOffset _windDummyUntil, _windPulse;
+    private void PracticeEffects(DateTimeOffset now, Dictionary<long, List<byte[]>> outbound)
+    {
+        if (Rules.Mode != ArenaBattleCodec.ArenaMode || Rules.Map != 13) return;
+        foreach (var seat in PopulatedSeats(-1))
+        {
+            int p = seat.Participant;
+            if (_gaveBoots.Contains(p) || now - seat.PopulatedAt < TimeSpan.FromMilliseconds(650)) continue;
+            var free = Array.IndexOf(_itemKind, (byte)0);
+            if (free < 0) continue;
+            _gaveBoots.Add(p);
+            // Native boots add 900 ticks to the local timer per pickup.
+            for (var j = 0; j < 2; j++)
+            {
+                var at = _positions[p];
+                Queue(outbound, p, [CampaignBattleCodec.BuildItemSpawn(seat.Sequence, (byte)free, BootsKind,
+                    (ushort)Math.Clamp(at.X * 10, 0, 7999), (ushort)Math.Clamp(at.Z * 10, 0, 7999), false)]);
+                Queue(outbound, p, [CampaignBattleCodec.BuildItemPickup(seat.Sequence, (byte)free, 0)]);
+            }
+            _speedUpUntil[p] = ExtendTimer(_speedUpUntil[p], now, TimeSpan.FromSeconds(30));
+            ConsoleLog.Info($"Cursed Mountain p{p} opening boots delivered");
+        }
+        if (_windDummy == 0 || now < _windPulse) return;
+        if (!_npcs.RolesOf(688).Contains(_windDummy)) { _windDummy = 0; return; }
+        var active = now < _windDummyUntil;
+        foreach (var seat in PopulatedSeats(-1))
+            if (SeatShows(seat.Participant, _windDummy, 688, out var local))
+                Queue(outbound, seat.Participant, ArenaBattleCodec.Status(new ArenaBattleCodec.Events(),
+                    (byte)local, active ? SlowFlag : 0u));
+        _windPulse = now.AddMilliseconds(100);
+        if (!active) _windDummy = 0;
+    }
     private int _hitTrace;
     private int _npcTrace;
     private IArenaRecordRepository? _records;
@@ -498,6 +532,7 @@ public sealed partial class ArenaMatch
         {
             try
             {
+                if (_stepsPerTick > 1) await RunStepClock(loop.Token); else
                 while (!loop.IsCancellationRequested)
                 {
                     await Task.Delay(TickInterval, loop.Token);
@@ -580,6 +615,8 @@ public sealed partial class ArenaMatch
             _views?[participant].Reset();
             seat.Sequence = sequence;
             _startedAt ??= _clock();
+            if (Rules.Mode == ArenaBattleCodec.ArenaMode && Rules.Map == 13 && _openingBootsUntil is null)
+                _openingBootsUntil = _startedAt.Value.AddSeconds(30);
             var spawns = new ArenaBattleCodec.Events();
             foreach (var other in Participants)
             {
@@ -603,6 +640,7 @@ public sealed partial class ArenaMatch
             ArenaBattleCodec.SetClock(spawns, ClockTicks(_clock()));
             ArenaBattleCodec.Acknowledge(spawns);
             var packets = new List<byte[]> { spawns.Build(sequence) };
+            if (PracticeAvailable) packets.Add(PracticeModeEvent().Build(sequence));
             var replayed = ReplayCaptures(participant, sequence, packets);
             if (replayed) HoldReplayedElements(sequence, packets);
             seat.PopulatedAt = _clock();
@@ -639,6 +677,11 @@ public sealed partial class ArenaMatch
             packets.Add(ArenaBattleCodec.Activate(new ArenaBattleCodec.Events()).Build(sequence));
             packets.AddRange(LateSceneState(sequence));
             if (MapObjectsBreak) OweMapFires(participant, _clock());
+            if (_openingBootsUntil is { } end && _clock() < end)
+                foreach (var runner in Participants)
+                    packets.Add(ArenaBattleCodec.Status(new ArenaBattleCodec.Events(),
+                        ArenaBattleCodec.RoleOf(participant, runner.Index),
+                        StatusOf(runner.Index, _clock()) | (_guardOn[runner.Index] ? GuardFlag : 0)).Build(sequence));
             if (_npcs.ReservePool) packets.AddRange(LateTroopReserves(sequence));
             packets.AddRange(LateBaseMeters(sequence, replayed));
             packets.AddRange(LateFillIns(participant, sequence));
@@ -702,6 +745,7 @@ public sealed partial class ArenaMatch
             LedgerLocked(participant, ledgerStart);
             if (_seats[participant] is not { Connected: true } seat)
                 return false;
+            HeardFrom(participant, arrival);
             seat.Sequence = unchecked((int)sequence);
             if (seat.LastTick is { } last)
                 seat.Ticks += unchecked((ushort)(tick - last));
@@ -837,6 +881,13 @@ public sealed partial class ArenaMatch
         var now = _clock();
         var attackerNpc = ArenaNpcField.IsNpcRole(combat.AttackerId);
         var targetNpc = ArenaNpcField.IsNpcRole(combat.TargetId);
+        if (PracticeMap)
+        {
+            var fromPractice = attackerNpc && _npcs.SourceOfRole(combat.AttackerId) is { Prototype: 104, Team: 2 };
+            var intoPractice = targetNpc && _npcs.SourceOfRole(combat.TargetId) is { Prototype: 104, Team: 2 };
+            if (fromPractice && (!_practiceFighting || targetNpc) || intoPractice && attackerNpc)
+                return;
+        }
         if (NoteFillInHit(reporter, combat, attackerNpc, targetNpc))
         {
             FillInCombatHit(reporter, combat, attackerNpc, targetNpc, now, outbound);
@@ -941,6 +992,14 @@ public sealed partial class ArenaMatch
             BroadcastCapture(capture, striker.Spawn.ObjectId, $"p{attacker} ({striker.Name})", outbound);
         }
         if (BurnOn) BurnFromHit(reporter, attacker, role, fell, now, outbound);
+        if (Rules.Map == 13 && PracticeAvailable && !fell && _reportedHit is { } elemental &&
+            (elemental.Flags & ElementHitFlag) != 0 && _npcs.RolesOf(688).Contains(role) &&
+            ElementOf(attacker, elemental, describe: false).Element == WindElement)
+        {
+            _windDummy = role;
+            _windDummyUntil = now + WindSlowSpan;
+            _windPulse = now;
+        }
         BroadcastNpc(role, remaining, fell, outbound);
         GainMusou(attacker, reporter, own, outbound);
         DrainForVorpal(attacker, -1, fell, outbound);
@@ -1278,6 +1337,7 @@ public sealed partial class ArenaMatch
     /// </summary>
     private string[] TickLocked(Dictionary<long, List<byte[]>> outbound, ref bool stop)
     {
+        if (_quickStep) return QuickTickLocked(outbound);
         {
             var now = _clock();
             if (Outcome is null && now - _registeredAt > ConnectWindow &&
@@ -1314,6 +1374,8 @@ public sealed partial class ArenaMatch
                 SyncClocks(now, outbound);
                 RecoverInBases(now, outbound);
                 RegenerateItems(now, outbound);
+                PracticeSealTick(now, outbound);
+                PracticeEffects(now, outbound);
                 ChargeMusou(now, outbound);
                 GuardTick(now, outbound);
                 AdvanceEffectsTick(now, outbound);
@@ -1325,45 +1387,7 @@ public sealed partial class ArenaMatch
                 if (LieutenantBuffsOn || LieutenantArmorOn) LieutenantBuffTick(now, outbound);
                 if (BurnShown) BurnStatesTick(now, outbound); else
                 if (ElementStatesOn) ElementStatesTick(now, outbound);
-                foreach (var participant in Participants)
-                {
-                    var index = participant.Index;
-                    if (!_down[index] || now < _reviveAt[index]) continue;
-                    _down[index] = false;
-                    if (ReviveRuleAdded) Revived(index, now);
-                    _health[index] = _maximum[index];
-                    _protectedUntil[index] = now + ReviveProtection;
-                    _seats[index]?.Musou?.Withdrawn(Rules.Mode != ArenaBattleCodec.ArenaMode);
-                    _target[index] = NoActorTarget;
-                    _sceneTarget[index] = NoSceneTarget;
-                    var (place, placeName) = RevivalPlace(participant);
-                    _positions[index] = (place.X, place.Z);
-                    if (PlayerMapShared) NoteMapReturn(index, place);
-                    foreach (var seat in PopulatedSeats(-1))
-                    {
-                        var events = new ArenaBattleCodec.Events();
-                        if (seat.Participant == index)
-                        {
-                            ArenaBattleCodec.Revive(events, place);
-                            ArenaBattleCodec.Target(events, NoActorTarget);
-                            ArenaBattleCodec.SceneTarget(events, NoSceneTarget);
-                        }
-                        else
-                        {
-                            // The other clients announce the withdrawal as the fallen player's own client does.
-                            if (WithdrawnAtCorpse(index, seat)) { } else
-                            ArenaBattleCodec.Withdraw(events, index);
-                            ArenaBattleCodec.Spawn(events, index, place with { Heading = (byte)((place.Heading + 4) & 7) }, _health[index],
-                                ArenaBattleCodec.RoleOf(seat.Participant, index));
-                            SawSpawn(seat.Participant, index);
-                            if (PlayerMapShared) ShareMapReturn(events, seat.Participant, index, now);
-                        }
-                        Queue(outbound, seat.Participant, events);
-                    }
-                    if (LuckRandom) LuckWithdrawn(index, outbound);
-                    ConsoleLog.Info($"Arena match {Id}: p{index} is back at {placeName}.");
-                    TellDeparted(outbound);
-                }
+                ReturnFallen(now, outbound);
                 if (PlayerMapShared) MapPlacesTick(now, outbound);
                 MirrorGauges(now, outbound);
                 if (SpawnedRoleEvents) DeliverOwedGauges(outbound);
@@ -1375,6 +1399,50 @@ public sealed partial class ArenaMatch
             FillInTick(now, outbound);
             if (EndSettleOn) SettleDue(now, outbound);
             return TakeAuthorityLines();
+        }
+    }
+
+    /// <summary>The fallen players whose wait is over come back: to themselves event 28, to the others 19 and 32.</summary>
+    private void ReturnFallen(DateTimeOffset now, Dictionary<long, List<byte[]>> outbound)
+    {
+        foreach (var participant in Participants)
+        {
+            var index = participant.Index;
+            if (!_down[index] || now < _reviveAt[index]) continue;
+            _down[index] = false;
+            if (ReviveRuleAdded) Revived(index, now);
+            _health[index] = _maximum[index];
+            _protectedUntil[index] = now + ReviveProtection;
+            _seats[index]?.Musou?.Withdrawn(Rules.Mode != ArenaBattleCodec.ArenaMode);
+            _target[index] = NoActorTarget;
+            _sceneTarget[index] = NoSceneTarget;
+            var (place, placeName) = RevivalPlace(participant);
+            _positions[index] = (place.X, place.Z);
+            if (PlayerMapShared) NoteMapReturn(index, place);
+            foreach (var seat in PopulatedSeats(-1))
+            {
+                var events = new ArenaBattleCodec.Events();
+                if (seat.Participant == index)
+                {
+                    ArenaBattleCodec.Revive(events, place);
+                    ArenaBattleCodec.Target(events, NoActorTarget);
+                    ArenaBattleCodec.SceneTarget(events, NoSceneTarget);
+                }
+                else
+                {
+                    // The other clients announce the withdrawal as the fallen player's own client does.
+                    if (WithdrawnAtCorpse(index, seat)) { } else
+                    ArenaBattleCodec.Withdraw(events, index);
+                    ArenaBattleCodec.Spawn(events, index, place with { Heading = (byte)((place.Heading + 4) & 7) }, _health[index],
+                        ArenaBattleCodec.RoleOf(seat.Participant, index));
+                    SawSpawn(seat.Participant, index);
+                    if (PlayerMapShared) ShareMapReturn(events, seat.Participant, index, now);
+                }
+                Queue(outbound, seat.Participant, events);
+            }
+            if (LuckRandom) LuckWithdrawn(index, outbound);
+            ConsoleLog.Info($"Arena match {Id}: p{index} is back at {placeName}.");
+            TellDeparted(outbound);
         }
     }
 
@@ -1453,6 +1521,7 @@ public sealed partial class ArenaMatch
         LogMusouLedger();
         LogMirrorSummary();
         LogRoleEventsSummary();
+        if (_stepsPerTick > 1) LogClockSteps();
         if (PlayerMapShared) NoteMapSummary();
         if (BurnOn) LogBurnSummary();
         if (BurnPathsOn) LogBurnPathsSummary();

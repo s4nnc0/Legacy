@@ -65,7 +65,7 @@ public static class MailWireCodec
             entry.WriteInt32(message.Id);
             entry.WriteInt32(message.Sent);
             entry.WriteInt32(message.SenderId);
-            WriteText(entry, message.Sender, NameLength);
+            WriteText(entry, Login.CharacterNames.Wire(message.Sender), NameLength);
             entry.WriteUInt16(0);
             entry.WriteUInt16(message.Locked ? LockedFlag : (ushort)0);
             WriteText(entry, message.Subject, SubjectLength);
@@ -89,7 +89,7 @@ public static class MailWireCodec
             {
                 WriteText(
                     entry,
-                    index < message.Recipients.Count ? message.Recipients[index] : string.Empty,
+                    index < message.Recipients.Count ? Login.CharacterNames.Wire(message.Recipients[index]) : string.Empty,
                     NameLength);
                 entry.WriteUInt16(0);
             }
@@ -158,7 +158,7 @@ public static class MailWireCodec
             writer.WriteInt32(recipient.Id);
             if (recipient.Id == 0)
                 continue;
-            writer.WriteBytes(Clamp(recipient.Name, 30));
+            writer.WriteBytes(Clamp(Login.CharacterNames.Wire(recipient.Name), 30));
             writer.WriteByte(0);
             writer.WriteUInt16(recipient.Value);
             writer.WriteByte(recipient.First);

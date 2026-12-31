@@ -16,7 +16,7 @@ public sealed partial class JsonGameRepository
         }
     }
 
-    internal TailorGearStore.Result BuyTailorGear(CharacterProgressIdentity identity, ushort id, ClientGearCatalog catalog)
+    internal TailorGearStore.Result BuyTailorGear(CharacterProgressIdentity identity, ushort id, ClientGearCatalog catalog, uint price)
     {
         lock (_gate)
         {
@@ -37,7 +37,7 @@ public sealed partial class JsonGameRepository
                 return new(TailorGearStore.Outcome.AlreadyOwned, economy);
             if (groups[part].Length >= GearSlots.Capacity)
                 return new(TailorGearStore.Outcome.Full, economy);
-            if (economy.Gold < TailorGearPreview.Price)
+            if (economy.Gold < price)
                 return new(TailorGearStore.Outcome.InsufficientGold, economy);
 
             var owned = (progress.OwnedGear ?? []).Where(piece => piece is not null).ToList();
@@ -49,7 +49,7 @@ public sealed partial class JsonGameRepository
             if (!IsValidOwnedGear(owned)) return new(TailorGearStore.Outcome.InvalidGear, economy);
 
             var record = new CharacterEconomyRecord(identity.AccountId, identity.CharacterId, identity.CharacterCreatedAt,
-                economy.Gold - TailorGearPreview.Price,
+                economy.Gold - price,
                 economy.Items.Select(item => new ItemStackRecord(item.ItemId, item.Quantity)).ToList(), economy.LegacyPoints);
             var oldProgress = _state.CharacterProgress;
             var oldEconomies = _state.CharacterEconomies;

@@ -47,6 +47,8 @@ public static class ArenaBattleProtocol
                 match.NoteDroppedReport(participant, 2);
             else
                 result = BattleProtocolResult.Many(match.Report(participant, sequence, tick, payload, observations));
+            // testing.battleTell live: the place's first report and what it wrote to itself (Game.BattleTell.Seats.cs).
+            if (Game.BattleTell.Live) Game.BattleTell.Heard(session, match, participant, match.TakeOwnTells(participant), repository);
             return true;
         }
         // 02:03 while loading: sequence and participant index, which is 0 only for the first participant.

@@ -26,7 +26,7 @@ public static class WeaponShopStock
 
     public static uint ListingOf(ushort catalogId) => ListingBase + catalogId;
 
-    /// <summary>The lines offered to <paramref name="character"/>, in the policy's order (family, then variant).</summary>
+    /// <summary>The lines offered to <paramref name="character"/>, in numerical weapon order.</summary>
     public static IReadOnlyList<Line> LinesFor(Character character, ClientWeaponCatalog weapons)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -39,6 +39,9 @@ public static class WeaponShopStock
         var lines = new List<Line>();
         foreach (var (family, variant, ids) in candidates)
         {
+            // Hide the two imported lines only from Blacksmith stock.
+            if ((family == 32 && variant == 1) || (family == 33 && variant == 0))
+                continue;
             var rows = new List<ClientWeaponDefinition>();
             foreach (var id in ids)
             {
@@ -56,13 +59,28 @@ public static class WeaponShopStock
             if (lines.Count == MaximumLines)
                 break;
         }
-        return lines;
+        return InDisplayOrder(lines);
     }
+
+    // Sort the offered lines independently of persistent catalog IDs and instance IDs.
+    internal static IReadOnlyList<Line> InDisplayOrder(IEnumerable<Line> lines) =>
+        lines.OrderBy(line => (line.Family, line.Variant) switch
+        {
+            (1, 1) => 71,
+            (26, 1) => 201,
+            (32, 0) => 199,
+            (32, 1) => 209,
+            (33, 0) => 402,
+            (33, 1) => 366,
+            (34, 0) => 171,
+            (34, 1) => 205,
+            _ => 69 + (line.Family - 1) * 4 + line.Variant * 2
+        }).ThenBy(line => line.Family).ThenBy(line => line.Variant).ToArray();
 
     /// <summary>Without a policy: the rows of table 4 that name their family, variant and rank, of every player weapon line.</summary>
     private static IEnumerable<(byte Family, byte Variant, IReadOnlyList<ushort> Ids)> CatalogLines(ClientWeaponCatalog weapons)
     {
-        for (var family = 1; family <= WeaponLoanPolicy.CorruptionFamily; family++)
+        for (var family = 1; family <= 34; family++)
             for (var variant = 0; variant <= 1; variant++)
             {
                 var ids = new ushort[WeaponLine.Ranks];

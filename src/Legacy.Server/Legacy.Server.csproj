@@ -15,5 +15,6 @@
   <ItemGroup>
     <None Include="../../server.json" Link="server.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../scene-routes.json" Link="scene-routes.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../gear-sets.json" Link="gear-sets.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

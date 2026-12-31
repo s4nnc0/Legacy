@@ -175,19 +175,15 @@ public static class BlacksmithRepair
             result = Refuse("malformed, foreign or replayed request");
             return true;
         }
-        if (task == BlacksmithRepairWireCodec.MaxTemperRepairTask)
-        {
-            // Max Temper Repair needs a Chi state; no copy has one here.
-            result = Refuse("Max Temper Repair needs a Chi state");
-            return true;
-        }
+        var maxRepair = task == BlacksmithRepairWireCodec.MaxTemperRepairTask;
         if (!list.Rows.TryGetValue(action.Token, out var row))
         {
             result = Refuse($"token {action.Token} not issued");
             return true;
         }
         var elemental = task == BlacksmithRepairWireCodec.ElementalRepairTask;
-        if (action.Extra != 0 || (elemental ? action.Item != BlacksmithRepairWireCodec.Ore : !BlacksmithWireCodec.Gems.Contains(action.Item)))
+        if ((maxRepair ? !BlacksmithWireCodec.Jewels.Contains(action.Extra) : action.Extra != 0) ||
+            (elemental ? action.Item != BlacksmithRepairWireCodec.Ore : !BlacksmithWireCodec.Gems.Contains(action.Item)))
         {
             result = Refuse($"item {action.Item} / {action.Extra} is not the panel's");
             return true;
@@ -200,12 +196,17 @@ public static class BlacksmithRepair
             result = Refuse($"copy #{saved.Id} is locked");
             return true;
         }
-        if (!elemental && saved.ChiLevel != 0)
+        if (maxRepair && !ForgeChiRules.CanMaxRepair(saved, shown))
+        {
+            result = Refuse("Max Temper Repair needs a damaged or degraded Chi state with temper");
+            return true;
+        }
+        if (!maxRepair && !elemental && saved.ChiLevel != 0)
         {
             result = Refuse($"copy #{saved.Id} is in a Chi state");
             return true;
         }
-        if ((elemental ? shown.ElementalDurability : shown.TemperDurability) == WeaponInstance.MaximumDurability)
+        if (!maxRepair && (elemental ? shown.ElementalDurability : shown.TemperDurability) == WeaponInstance.MaximumDurability)
         {
             result = Fail(BlacksmithRepairWireCodec.NoNeedToRepair, $"copy #{saved.Id} shows {(elemental ? "Elemental" : "Temper")} Durability 100");
             return true;
@@ -215,19 +216,25 @@ public static class BlacksmithRepair
             result = Refuse($"copy #{saved.Id} has no element");
             return true;
         }
-        var updated = elemental
+        var updated = maxRepair ? ForgeChiRules.Restore(saved) : elemental
             ? saved with { ElementalDurability = WeaponInstance.MaximumDurability }
             : saved with { TemperDurability = WeaponInstance.MaximumDurability };
+        var speedSpecial = updated.ChiSpeedBonus > saved.ChiSpeedBonus;
         updated.Validate();
         var rank = row.Shown.Definition.Rank;
         var count = CountOf(rank);
-        var retail = new WeaponServiceCharge(RetailPrice(task, rank), 0, [new ItemStack(action.Item, count)]);
+        var items = new List<ItemStack> { new(action.Item, count) };
+        if (maxRepair) items.Add(new(action.Extra, 1));
+        var retail = new WeaponServiceCharge(RetailPrice(task, rank), 0, items);
         if (OreSupply.Infinite) retail = OreSupply.Without(retail);
+        var charge = BlacksmithCost.Free
+            ? (maxRepair ? new WeaponServiceCharge(0, 0, [new ItemStack(action.Extra, 1)]) : BlacksmithCost.NoCharge)
+            : retail;
         WeaponServiceResult outcome;
         try
         {
             outcome = ((IWeaponServiceRepository)repository).ApplyWeaponService(session.AccountId, session.CharacterId,
-                list.CharacterCreatedAt, saved, updated, BlacksmithCost.Free ? BlacksmithCost.NoCharge : retail);
+                list.CharacterCreatedAt, saved, updated, charge);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -239,8 +246,8 @@ public static class BlacksmithRepair
         {
             case WeaponServiceOutcome.Applied:
                 result = GameProtocolResult.One(BlacksmithCost.Free
-                    ? BlacksmithRepairWireCodec.BuildResult(action.Sequence, 0, 0)
-                    : BlacksmithRepairWireCodec.BuildResult(action.Sequence, count, retail.Gold));
+                    ? BlacksmithRepairWireCodec.BuildResult(action.Sequence, 0, 0, speedSpecial)
+                    : BlacksmithRepairWireCodec.BuildResult(action.Sequence, count, retail.Gold, speedSpecial));
                 ConsoleLog.Info($"Game[{session.ConnectionId}] Blacksmith repair: weapon #{saved.Id} catalog {saved.CatalogId} " +
                     (elemental
                         ? $"Elemental Durability {shown.ElementalDurability} (saved {saved.ElementalDurability}) -> 100, "
@@ -248,12 +255,17 @@ public static class BlacksmithRepair
                     (BlacksmithCost.Free
                         ? $"blacksmithCost free: 0 taken (the retail price is {retail.Gold} gold and {count} of item {action.Item})."
                         : $"-{retail.Gold} gold and -{count} of item {action.Item} (now gold {outcome.Economy!.Gold})."));
+                if (maxRepair) ConsoleLog.Info($"Game[{session.ConnectionId}] Max Temper Repair: weapon #{saved.Id}, Chi restored, " +
+                    $"speed +{saved.ChiSpeedBonus}->+{updated.ChiSpeedBonus}, stone {action.Extra} used.");
                 if (outcome.ArsenalCopyKept)
                     ConsoleLog.Info($"Game[{session.ConnectionId}] Arsenal Temper keep: weapon #{saved.Id} catalog {saved.CatalogId} " +
                         "is no longer the testing-arsenal copy; it is the character's own weapon from now on.");
                 return true;
             case WeaponServiceOutcome.InsufficientGold:
                 result = Fail(BlacksmithRepairWireCodec.InsufficientGold, $"price {retail.Gold} gold, gold {outcome.Economy?.Gold}");
+                return true;
+            case WeaponServiceOutcome.NotEnoughItems when maxRepair:
+                result = Refuse($"not enough gems or Chi stone {action.Extra}");
                 return true;
             case WeaponServiceOutcome.NotEnoughItems when !elemental:
                 result = Fail(BlacksmithRepairWireCodec.NotEnoughGems, $"{count} of gem {action.Item} needed");
@@ -276,7 +288,8 @@ public static class BlacksmithRepair
                   : "30/90/190/480/720/1690 gold by weapon level and weapon level gems of the chosen kind") +
               "; Elemental Repair 320 does the same for the Elemental Durability of a copy with an element, with Ore " +
               (cost == BlacksmithCostTestingRule.Free ? "" : "and 250/500 gold at levels 5/6 ") +
-              "(every row shows 100 under weaponDurability full and wear); Max Temper Repair 457 shows every row grey and is refused, " +
-              "no copy has a Chi state; a copy at 100 is answered 'There is no need to repair this weapon.')."
+              "(every elemental row shows 100 under weaponDurability full and wear); Max Temper Repair 457 restores damaged " +
+              "or degraded Chi, uses a Chi stone and grants the movement special up to +5; a normal copy at 100 is answered " +
+              "'There is no need to repair this weapon.')."
             : "off (every Repair row is refused unchanged).");
 }

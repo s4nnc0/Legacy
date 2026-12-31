@@ -73,7 +73,14 @@ public static class CityNpcPopulation
         var turn = TurnToward(session, sceneKey, npc);
         if (npc.Click == CityNpcClick.Menu && CityNpcMenus.LayoutFor(npc.MenuKey) is { } layout &&
             session.OutstandingClientScript is null && session.PendingFarewellRemoval == 0)
-            return WithTurn(CityNpcMenus.Open(session, world, sceneKey, sequence, npc, layout), turn);
+        {
+            var menu = WithTurn(CityNpcMenus.Open(session, world, sceneKey, sequence, npc, layout), turn);
+            // Clerk, Marshal and Sergeant only; one private notice per successful menu click.
+            if ((npc.MenuKey is CityNpcRoster.ClerkRole or 7 or 238) &&
+                Runtime.OnlinePopulation.NoticeFor(session) is { } notice)
+                return new GameProtocolResult([.. menu.Frames, GameOutboundFrame.One(notice)]);
+            return menu;
+        }
         var completion = GameWireCodec.BuildNpcInteractionCompletion(sequence, npc.EntityId);
         if (npc.Click == CityNpcClick.Script && session.OutstandingClientScript is null &&
             !session.ClickMenuOpen && session.PendingFarewellRemoval == 0)

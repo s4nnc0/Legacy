@@ -176,6 +176,7 @@ public static class FriendBlocks
         var end = name.IndexOf('\0');
         if (end >= 0)
             name = name[..end];
+        name = Login.CharacterNames.Wire(name);
         var at = 0;
         var bytes = 0;
         while (at < name.Length)

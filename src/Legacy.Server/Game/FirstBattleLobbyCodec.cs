@@ -85,10 +85,10 @@ public static class FirstBattleLobbyCodec
         if (character.Id <= 0) throw new ArgumentOutOfRangeException(nameof(character));
         var row = new byte[PlayerRowLength];
         WriteInt32(row, 0, character.Id);
-        BinaryPrimitives.WriteInt16BigEndian(row.AsSpan(10), character.Origin);
+        BinaryPrimitives.WriteInt16BigEndian(row.AsSpan(10), SafeLook.Origin(character.Origin));
         BinaryPrimitives.WriteUInt16BigEndian(row.AsSpan(55), character.WeaponId);
         // The native formatter adds the localized origin suffix itself.
-        WriteUtf8(row.AsSpan(128, 31), character.Name);
+        WriteUtf8(row.AsSpan(128, 31), Login.CharacterNames.Wire(character.Name));
         if (CharacterStatus.On) CharacterStatusRows.WriteRoomRow(row);
         GameWireCodec.BuildAppearancePayload(character).CopyTo(row, 167);
         return row;

@@ -7,7 +7,7 @@ using Legacy.Server.Diagnostics;
 namespace Legacy.Server.Game;
 
 /// <summary><see cref="BattleTellTestingRule"/>: a tell to a character that is away in a battle.</summary>
-public static class BattleTell
+public static partial class BattleTell
 {
     /// <summary>The characters marked as away at once; past it a tell to a further one is answered (kind 1).</summary>
     public const int MaxAway = 4096;
@@ -56,8 +56,8 @@ public static class BattleTell
             : now - Since >= (long)LongestAway.TotalMilliseconds;
     }
 
-    /// <summary>One kept line: who wrote it, when, and its 6A08.</summary>
-    private readonly record struct Held(int TellerCharacterId, long At, byte[] Packet);
+    /// <summary>One kept line: who wrote it, when, its 6A08 and, under live, what its battle shows of it.</summary>
+    private readonly record struct Held(int TellerCharacterId, long At, byte[] Packet, BattleLine? Shown = null);
 
     /// <summary>The lines kept for one character; the lock is a leaf (no push, no line and no storage inside it).</summary>
     private sealed class Queue
@@ -66,6 +66,13 @@ public static class BattleTell
         public List<Held> Lines { get; } = [];
         public bool Closed { get; set; }
         public bool Delivering { get; set; }
+
+        public BattleLine? InFlight { get; set; }
+        public long InFlightFor { get; set; }
+        public long InFlightAt { get; set; }
+
+        /// <summary>Under live: something asked for the lines while they were on their way; they are looked at again.</summary>
+        public bool Again { get; set; }
     }
 
     private static readonly ConcurrentDictionary<int, Mark> Marks = new();
@@ -91,8 +98,11 @@ public static class BattleTell
     /// <summary>The test of the hooks: false under off.</summary>
     public static bool On => _rule != BattleTellTestingRule.Off;
 
-    /// <summary>Whether a line is kept: hold.</summary>
-    public static bool Holds => _rule == BattleTellTestingRule.Hold;
+    /// <summary>Whether a line is kept: hold, and live for what the battle cannot show yet.</summary>
+    public static bool Holds => _rule is BattleTellTestingRule.Hold or BattleTellTestingRule.Live;
+
+    /// <summary>Whether a line is shown in the battle; the test of the hooks on the Battle connection.</summary>
+    public static bool Live => _rule == BattleTellTestingRule.Live;
 
     /// <summary>The characters marked, those back within <see cref="ReturnedKept"/> included.</summary>
     internal static int Marked => Volatile.Read(ref _marked);
@@ -116,7 +126,7 @@ public static class BattleTell
     public static void Use(BattleTellTestingRule rule)
     {
         if (!Enum.IsDefined(rule))
-            throw new InvalidDataException($"testing.battleTell must be off, refuse or hold; the configuration gives {rule:D}.");
+            throw new InvalidDataException($"testing.battleTell must be off, refuse, hold or live; the configuration gives {rule:D}.");
         _rule = rule;
         Reset();
     }
@@ -132,6 +142,7 @@ public static class BattleTell
             $"{LongestAway.TotalMinutes:0} min: kept, at most {LinesPerCharacter} lines per character, {LinesPerTeller} of one teller and " +
             $"{MaxHeld} in all, for {LongestHeld.TotalMinutes:0} min, and given as a line of kind 0 with id 0 after the 03:0A of its first " +
             "scene other than Results; nothing back to the teller, as for a tell delivered; past a bound 6A08 kind 2).",
+        BattleTellTestingRule.Live => LiveLine(),
         _ => "0506 and 0574 to a character away in a battle: 6A08 kind 1, 0x700F9 \"Unable to find the specified character.\", as " +
              "for every character without an open Game connection).",
     };
@@ -209,13 +220,14 @@ public static class BattleTell
         var where = away ? "away in a battle" : "back, behind its kept lines";
         if (Holds)
         {
-            var kept = Keep(target.CharacterId, new Held(session.CharacterId, now, TownChat.BuildTell(0, TownChat.TellLine, name, origin, text)),
-                away, out var lines);
+            var kept = Keep(target.CharacterId, new Held(session.CharacterId, now, TownChat.BuildTell(0, TownChat.TellLine, name, origin, text),
+                Live ? BattleLineOf(session, name, origin, text) : null), away, out var lines);
             if (kept is null)
                 return false;
             if (kept.Value)
             {
                 Write($"battle tell: Game[{session.ConnectionId}] tell to character {target.CharacterId}, {where}: kept ({lines} of {LinesPerCharacter}).");
+                if (Live) Pump(target.CharacterId, resend: false);
                 // testing.communicationSettings retail: a character that set itself Away answers the tell now, as it was spoken.
                 if (CommunicationSettings.On) answer = CommunicationSettings.TellAnswer(session, target.CharacterId);
                 return true;
@@ -256,8 +268,10 @@ public static class BattleTell
                     Interlocked.Decrement(ref _held);
                     room = false;
                 }
+                // Under live a line gets its number here, where it gets its place in the order: a place takes a number up to its last one
+                // for a line it has shown (ShowHere).
                 if (room)
-                    queue.Lines.Add(line);
+                    queue.Lines.Add(line.Shown is { } shown ? line with { Shown = shown with { Id = Interlocked.Increment(ref _lineId) } } : line);
                 lines = queue.Lines.Count;
                 CloseEmpty(character, queue);
                 return room;
@@ -311,16 +325,20 @@ public static class BattleTell
         if (!Queues.TryGetValue(session.CharacterId, out var queue))
             return;
         Held[] lines;
+        BattleLine? unsure;
         lock (queue.Gate)
         {
             if (queue.Closed || queue.Delivering)
                 return;
             DropOld(queue, Clock());
-            if (CloseEmpty(session.CharacterId, queue))
-                return;
+            unsure = TakeUnanswered(session.CharacterId, queue);
             lines = [.. queue.Lines];
-            queue.Delivering = true;
+            queue.Delivering = !CloseEmpty(session.CharacterId, queue);
         }
+        if (unsure is not null)
+            Unanswered(unsure);
+        if (lines.Length == 0)
+            return;
         var given = 0;
         try
         {
@@ -350,6 +368,8 @@ public static class BattleTell
         var old = queue.Lines.RemoveAll(line => now - line.At >= (long)LongestHeld.TotalMilliseconds);
         if (old == 0)
             return;
+        if (queue.Lines.Count == 0 || queue.Lines[0].Shown != queue.InFlight)
+            queue.InFlight = null;
         Interlocked.Add(ref _held, -old);
         Interlocked.Add(ref _expired, old);
     }
@@ -400,12 +420,14 @@ public static class BattleTell
                 {
                     Interlocked.Add(ref _held, -queue.Lines.Count);
                     queue.Lines.Clear();
+                    queue.InFlight = null;
                     CloseEmpty(character, queue);
                 }
         Interlocked.Exchange(ref _delivered, 0);
         Interlocked.Exchange(ref _refused, 0);
         Interlocked.Exchange(ref _expired, 0);
         Interlocked.Exchange(ref _nextSweep, long.MinValue);
+        ResetLive();
     }
 
     private static void Write(string line)

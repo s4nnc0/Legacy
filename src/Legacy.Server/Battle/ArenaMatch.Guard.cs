@@ -22,6 +22,9 @@ public sealed partial class ArenaMatch
     /// <summary>The echo's wait under <see cref="GuardEchoTestingRule.HalfSecond"/>.</summary>
     public static readonly TimeSpan GuardEchoHalfDelay = TimeSpan.FromSeconds(0.5);
 
+    /// <summary>The faster charge-block activation under testing.guardEcho fast.</summary>
+    public static readonly TimeSpan GuardEchoFastDelay = TimeSpan.FromSeconds(0.35);
+
     /// <summary>The Musou a held guard costs a second under <see cref="GuardDrainTestingRule.TwentyFivePerSecond"/>.</summary>
     public const double GuardDrainPerSecond = 25;
 
@@ -37,25 +40,33 @@ public sealed partial class ArenaMatch
     public static void UseGuardEchoRule(GuardEchoTestingRule rule)
     {
         if (!Enum.IsDefined(rule))
-            throw new InvalidDataException($"testing.guardEcho must be oneSecond or halfSecond; the configuration gives {rule:D}.");
+            throw new InvalidDataException($"testing.guardEcho must be oneSecond, halfSecond or fast; the configuration gives {rule:D}.");
         _guardEchoRule = rule;
     }
 
     /// <summary>The start line of testing.guardEcho.</summary>
     public static string GuardEchoStartLine(GuardEchoTestingRule rule) =>
-        $"Guard echo: {rule} (the Elemental Guard's echo, event 39 with 0x2000 to every client, " + (rule == GuardEchoTestingRule.HalfSecond
-            ? "0.5 s after the request"
-            : $"{GuardEchoDelay.TotalSeconds:0} s after the request") + ").";
+        $"Guard echo: {rule} (the Elemental Guard's echo, event 39 with 0x2000 to every client, " + (rule switch
+        {
+            GuardEchoTestingRule.Fast => "0.35 s after the request",
+            GuardEchoTestingRule.HalfSecond => "0.5 s after the request",
+            _ => $"{GuardEchoDelay.TotalSeconds:0} s after the request",
+        }) + ").";
 
     /// <summary>The wait of the echo under a value of testing.guardEcho.</summary>
     public static TimeSpan GuardEchoWaitOf(GuardEchoTestingRule rule) =>
-        rule == GuardEchoTestingRule.HalfSecond ? GuardEchoHalfDelay : GuardEchoDelay;
+        rule switch
+        {
+            GuardEchoTestingRule.Fast => GuardEchoFastDelay,
+            GuardEchoTestingRule.HalfSecond => GuardEchoHalfDelay,
+            _ => GuardEchoDelay,
+        };
 
     /// <summary>The wait of this match's echoes (testing.guardEcho when it was created).</summary>
     private readonly TimeSpan _guardEchoWait = GuardEchoWaitOf(_guardEchoRule);
 
-    /// <summary>The wait as its request's line names it: "1", "0.5" under halfSecond.</summary>
-    private string GuardEchoWaitText => _guardEchoWait == GuardEchoDelay ? $"{GuardEchoDelay.TotalSeconds:0}" : "0.5";
+    /// <summary>The actual activation wait in seconds, including the faster rule.</summary>
+    private string GuardEchoWaitText => _guardEchoWait.TotalSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     private static GuardDrainTestingRule _guardDrainRule = GuardDrainTestingRule.Off;
 
@@ -120,12 +131,13 @@ public sealed partial class ArenaMatch
     public bool GuardOf(int participant) { lock (_gate) return _guardOn[participant]; }
 
     /// <summary>The status flags of event 39 the server knows for a player now.</summary>
+    private DateTimeOffset? _openingBootsUntil;
     private uint StatusOf(int participant, DateTimeOffset now)
     {
         var flags = 0u;
         if (now < _attackUpUntil[participant]) flags |= AttackUpFlag;
         if (now < _defenseUpUntil[participant]) flags |= DefenseUpFlag;
-        if (now < _speedUpUntil[participant]) flags |= SpeedUpFlag;
+        if (now < _speedUpUntil[participant] || now < _openingBootsUntil) flags |= SpeedUpFlag;
         if (now < _sealUntil[participant]) flags |= SealFlag;
         if (now < _advanceUntil[participant])
             flags |= AdvanceFlag | (_advanceType[participant] == ImmunityAdvanceType ? ElementImmunityFlag : 0);
@@ -172,11 +184,24 @@ public sealed partial class ArenaMatch
     /// <summary>A request held for the match's echo wait: event 39 with the guard to every seat, event 38 to the others.</summary>
     private void GuardTick(DateTimeOffset now, Dictionary<long, List<byte[]>> outbound)
     {
+        if (_openingBootsUntil is { } end && now >= end)
+        {
+            _openingBootsUntil = null;
+            foreach (var runner in Participants)
+            {
+                var index = runner.Index;
+                var flags = StatusOf(index, now) | (_guardOn[index] ? GuardFlag : 0);
+                foreach (var listener in PopulatedSeats(-1))
+                    Queue(outbound, listener.Participant, ArenaBattleCodec.Status(new ArenaBattleCodec.Events(),
+                        ArenaBattleCodec.RoleOf(listener.Participant, index), flags));
+            }
+        }
         foreach (var participant in Participants)
         {
             var p = participant.Index;
             if (_guardDrainRate > 0 && _guardOn[p])
             {
+                if (_quickStep && now - _guardDrainAt[p] < GaugeStep) continue;
                 DrainHeldGuard(p, now, outbound);
                 continue;
             }

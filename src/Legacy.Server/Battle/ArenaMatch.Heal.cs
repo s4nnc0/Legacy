@@ -97,7 +97,7 @@ public sealed partial class ArenaMatch
         if ((heal & (HealTestingRule.Bases | HealTestingRule.BasesByLife)) != 0)
             parts.Add(heal.HasFlag(HealTestingRule.BasesByLife)
                 ? "a base heals urns × (Life level / 2 + 1) × its factor on one clock every 2 s"
-                : "a base heals max × urns × its factor / 160 on one clock every 2 s");
+                : $"a base heals max × urns × its factor / {BaseHealDivisor} on one clock every 2 s");
         if (heal.HasFlag(HealTestingRule.Protect))
             parts.Add("Protect gives each teammate Life level / 2 + 1 every 2 s, users not added up" + (advances ? "" : " (no effect: advanceEffects is off)"));
         if (heal.HasFlag(HealTestingRule.Sacrifice))
@@ -110,11 +110,7 @@ public sealed partial class ArenaMatch
         return $"Heal: {heal} ({string.Join("; ", parts)}).";
     }
 
-    /// <summary>
-    /// The base heal of a tick under <see cref="HealTestingRule.Bases"/>: max × intact urns × the factor / this, i.e. a quarter of max / 40
-    /// per urn (≈ 4 Life a tick at max ≈ 155 with four urns).
-    /// </summary>
-    public const int BaseHealDivisor = 160;
+    public const int BaseHealDivisor = 320;
 
     private DateTimeOffset _baseHealNext;
     private readonly double[] _baseHealCredit = new double[ArenaBattleCodec.RoleCount];

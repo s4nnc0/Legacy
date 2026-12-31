@@ -14,8 +14,9 @@ public static class WeaponWear
     public static int LossPerBattle(int level, int temperPoints, int players) =>
         Math.Max(1, (Math.Max(1, level) - 1) + Math.Max(0, temperPoints) / 4 - Math.Max(0, players) / 2);
 
-    /// <summary>The copy's durability as it stands (a stored 0 is a copy that never wore: full).</summary>
-    public static int DurabilityOf(WeaponInstance weapon) => weapon.TemperDurability == 0 ? Full : weapon.TemperDurability;
+    /// <summary>Durability as shown: stored 0 means full unless explicitly degraded Chi.</summary>
+    public static int DurabilityOf(WeaponInstance weapon) =>
+        weapon.ChiDegraded ? 0 : weapon.TemperDurability == 0 ? Full : weapon.TemperDurability;
 
     /// <summary>
     /// The copy after one battle: unchanged without temper or under the Craftsman's Sash; +10 under the Blacksmith's Sash.
@@ -28,6 +29,11 @@ public static class WeaponWear
         if (weapon.UsedTemperPoints <= 0)
         {
             note = "no temper, no wear";
+            return weapon;
+        }
+        if (weapon.ChiDegraded)
+        {
+            note = "Chi degraded: restore with Max Temper or Max Temper Repair";
             return weapon;
         }
         var before = DurabilityOf(weapon);
@@ -48,6 +54,11 @@ public static class WeaponWear
             var after = Math.Max(1, before - loss);
             note = $"durability {before} - {loss} = {after}{(before - loss < 1 ? " (the wear stops at 1)" : "")}";
             return weapon with { TemperDurability = (byte)after };
+        }
+        if (weapon.ChiLevel != 0 && weapon.ChiType != 0)
+        {
+            note = "Chi degraded at durability 0 (saved stars and speed retained)";
+            return weapon with { TemperDurability = 0, ReservedC8 = 1 };
         }
         byte[] levels = [weapon.AttackTemperLevel, weapon.DamageTemperLevel, weapon.DefenseTemperLevel, weapon.LifeTemperLevel,
             weapon.MusouTemperLevel];

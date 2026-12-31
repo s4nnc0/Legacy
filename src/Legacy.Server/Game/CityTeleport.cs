@@ -14,7 +14,7 @@ public static class CityTeleport
     public static readonly TimeSpan LeaseLifetime = TimeSpan.FromMinutes(1);
 
     private sealed record Lease(int Account, int Character, byte[] Token, IPAddress Address, WorldSnapshot World, int SceneKey,
-        SceneSpawn Spawn, DateTimeOffset ExpiresAt);
+        SceneSpawn Spawn, DateTimeOffset ExpiresAt, bool Mounted);
 
     private static readonly object Gate = new();
     private static readonly Dictionary<int, Lease> Leases = [];
@@ -43,7 +43,7 @@ public static class CityTeleport
                 session.LoginToken.Length != LoginTicketRegistry.TokenLength)
                 return false;
             Leases[session.CharacterId] = new Lease(session.AccountId, session.CharacterId, session.LoginToken.ToArray(),
-                session.RemoteAddress.MapToIPv6(), world, scene.Key, spawn, Clock().Add(LeaseLifetime));
+                session.RemoteAddress.MapToIPv6(), world, scene.Key, spawn, Clock().Add(LeaseLifetime), session.Mounted);
             reply = BuildReconnect(sequence, endpoint.Address, endpoint.Port);
             return true;
         }
@@ -94,6 +94,11 @@ public static class CityTeleport
         session.LoginToken = token.ToArray();
         session.Lieutenants.Reset();
         session.Riding.Reset();
+        CompanionAssignmentStore.Restore(session);
+        session.RemountOnSync = lease.Mounted;
+        session.MountForbidden = false;
+        var camp = (byte)((scene.Key >> 8) & 255);
+        session.VisitCamp = camp is >= 1 and <= 3 ? camp : (byte)0;
         session.ClickMenuOpen = false;
         session.FirstBattle.Reset();
         session.FirstBattleResults.Reset();

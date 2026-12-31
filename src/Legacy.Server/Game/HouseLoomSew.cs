@@ -237,7 +237,7 @@ public static class HouseLoomSew
     /// The cells of a sex and part: a product visual of a cloth (in the order the recipes first name it) at one +level, ordered by +level,
     /// then by that order.
     /// </summary>
-    private static List<SewRow> CellsOf(byte sex, int part, bool plusZeroOnly)
+    private static List<SewRow> CellsOf(byte sex, int part, bool plusZeroOnly, HashSet<ushort>? allowed = null)
     {
         var pairs = new Dictionary<(ushort Cloth, uint Visual), int>();
         var cells = new Dictionary<(int Level, int Pair), SewRow>();
@@ -253,6 +253,7 @@ public static class HouseLoomSew
                 pairs.Add((recipe.Material, visual), pair = pairs.Count);
             if (basePiece.DefaultColour != 0 || basePiece.Element != 0 || plusZeroOnly && basePiece.Enhancement != 0)
                 continue;
+            if (allowed is not null && (!allowed.Contains(recipe.Base) || (recipe.Key >> 3) >= LoomSewWireCodec.BitmapLength)) continue;
             var cell = (basePiece.Enhancement, pair);
             if (!cells.TryGetValue(cell, out var held) || recipe.Base < held.Base)
                 cells[cell] = new SewRow(recipe.Key, recipe.Material, recipe.Base, recipe.Product, basePiece.Enhancement);
@@ -311,18 +312,33 @@ public static class HouseLoomSew
                 : character.Gender > 1 ? $"gender {character.Gender}" : $"the storage {repository.GetType().Name} keeps no Loom lines");
             return true;
         }
+        ushort[][]? owned = null;
         IReadOnlyList<GearCraftLine> saved;
         try
         {
+            if (TailorGearStore.Active(repository)) owned = GearCloset.OwnedRows(character, repository, 0);
             saved = GearCraftStore.Of(repository, session.AccountId, session.CharacterId);
         }
-        catch (Exception failure) when (failure is IOException or InvalidDataException or TimeoutException)
+        catch (Exception failure) when (failure is IOException or InvalidDataException or UnauthorizedAccessException or TimeoutException)
         {
             result = Refuse(session, GameOpcode.SceneTaskData, sequence, $"the Loom lines were not read ({failure.GetType().Name})");
             return true;
         }
         var opening = state.Openings;
         var set = SetOf(character.Gender, opening)!;
+        if (owned is not null)
+        {
+            var selected = new ImmutableArray<SewRow>[LoomWireCodec.Groups];
+            for (var part = 0; part < selected.Length; part++)
+            {
+                if (part == LoomWireCodec.CapeGroup) { selected[part] = []; continue; }
+                var allowed = owned[part].ToHashSet();
+                var eligible = CellsOf(character.Gender, part, false, allowed);
+                var offset = eligible.Count == 0 ? 0 : (opening % ((eligible.Count + SetRows - 1) / SetRows)) * SetRows;
+                selected[part] = [.. eligible.Skip(offset).Take(SetRows)];
+            }
+            set = SetFrom("Wardrobe", selected);
+        }
         var worn = WardrobeWireCodec.EquipmentInWireOrder(character);
         var groups = new LoomWireCodec.GearRecord[LoomWireCodec.Groups][];
         var marked = new byte[LoomWireCodec.Groups];
@@ -439,6 +455,13 @@ public static class HouseLoomSew
             return true;
         }
 
+        var owns = TailorGearStore.Active(repository);
+        if (owns && !HasRoom(session, repository, character, recipe.Product))
+        {
+            result = Refusal($"no room for gear {recipe.Product}");
+            return true;
+        }
+
         var tier = LoomRules.TierOf(list.Template, HouseLoomFurniture.MastersTier);
         var rate = RateOf(HouseLoom.CraftingSkill, HouseLoom.Technology, recipe.Product, tier);
         var roll = Roll(RollRange);
@@ -473,6 +496,11 @@ public static class HouseLoomSew
                 return true;
             }
         }
+        if (success && owns && !KeepProduct(session, repository, character, recipe.Product))
+        {
+            result = Refusal($"gear {recipe.Product} was not saved");
+            return true;
+        }
         var record = success ? GearCrafts.RecordOf(recipe.Product, expected) with { Colour = 0 } : GearCrafts.RecordOf(row.Base, null);
         if (success)
             state.Sewn = (character.Id, character.Gender, recipe.Product);
@@ -481,8 +509,40 @@ public static class HouseLoomSew
             $"rate {rate}% (roll {roll}, tier {tier}): outcome {outcome} {(success ? "success" : "failure")}, cloth " +
             (clothUsed ? Rule == LoomSewTestingRule.InfiniteCloth ? "used (infinite)" : "used" : "kept") +
             $", -{ore} Ore ({(OreSupply.Infinite ? "infinite" : stored?.Economy is { } economy ? $"now {economy.QuantityOf(LoomRules.Ore)}" : "kept")})" +
-            (stored is null ? ", nothing written." : "."));
+            (success && owns ? ", the product owned." : stored is null ? ", nothing written." : "."));
         return true;
+    }
+
+    /// <summary>Whether the product fits among the owned pieces of its part: it is one of them, or the part holds fewer than 90.</summary>
+    private static bool HasRoom(GameSessionContext session, IGameRepository repository, Character character, ushort product)
+    {
+        try
+        {
+            var pieces = TailorGearStore.Groups(repository, character, GearCloset.Catalog)[LoomSewRules.PieceOf(product).Part];
+            return pieces.Length < GearSlots.Capacity || Array.IndexOf(pieces, product) >= 0;
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or TimeoutException)
+        {
+            ConsoleLog.Warning($"Game[{session.ConnectionId}] Loom sew: the owned gear was not read ({exception.GetType().Name}); nothing changed.");
+            return false;
+        }
+    }
+
+    /// <summary>The product of a success becomes an owned piece; false when the storage did not keep it.</summary>
+    private static bool KeepProduct(GameSessionContext session, IGameRepository repository, Character character, ushort product)
+    {
+        try
+        {
+            var kept = TailorGearStore.Keep(repository, CharacterProgressIdentity.Of(character), product, GearCloset.Catalog).Status;
+            if (kept is TailorGearStore.Outcome.Bought or TailorGearStore.Outcome.AlreadyOwned)
+                return true;
+            ConsoleLog.Warning($"Game[{session.ConnectionId}] Loom sew: gear {product} was not kept ({kept}).");
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or TimeoutException)
+        {
+            ConsoleLog.Warning($"Game[{session.ConnectionId}] Loom sew: gear {product} was not kept ({exception.GetType().Name}).");
+        }
+        return false;
     }
 
     /// <summary>The one store call of an attempt (one save or transaction).</summary>

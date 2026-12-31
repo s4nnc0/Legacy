@@ -120,7 +120,7 @@ public sealed partial class ArenaMatch
             ForgetOwners(roles);
             return;
         }
-        var order = seats.OrderBy(participant => _down[participant] ? 1 : 0)
+        var order = seats.OrderBy(HeirRank)
             .ThenBy(participant => Square(_positions[participant], _positions[leaving].X, _positions[leaving].Z))
             .ThenBy(participant => participant).ToList();
         var nearest = order[0];
@@ -201,7 +201,7 @@ public sealed partial class ArenaMatch
             return;
         _releasedInReport[role] = true;
         _anyReleasedInReport = true;
-        var heir = _seats[wanted] is { Populated: true, Connected: true } && NpcBound(wanted, role) ? wanted : HolderFallback(role, -1);
+        var heir = _seats[wanted] is { Populated: true, Connected: true } && NpcBound(wanted, role) && !Silent(wanted, now) ? wanted : HolderFallback(role, -1);
         if (ViewsOn) heir = HeldHeir(role, ExitOf(role) ? participant : -1, heir, bound: true);
         _transferTo[role] = NoOwner;
         _handoverAt[role] = default;
@@ -238,7 +238,7 @@ public sealed partial class ArenaMatch
         _transferTo[role] = NoOwner;
         _handoverAt[role] = default;
         _handoverSends[role] = 0;
-        if (heir is < 0 or >= ArenaBattleCodec.RoleCount || _seats[heir] is not { Populated: true, Connected: true } || !NpcBound(heir, role))
+        if (heir is < 0 or >= ArenaBattleCodec.RoleCount || _seats[heir] is not { Populated: true, Connected: true } || !NpcBound(heir, role) || Silent(heir, now))
         {
             heir = HolderFallback(role, -1);
             if (heir < 0)
@@ -286,7 +286,7 @@ public sealed partial class ArenaMatch
         {
             if (!NpcBound(seat.Participant, role))
                 continue;
-            var key = (_down[seat.Participant] ? 1 : 0, Square(_positions[seat.Participant], place.Item1, place.Item2));
+            var key = (HeirRank(seat.Participant), Square(_positions[seat.Participant], place.Item1, place.Item2));
             if (best < 0 || key.CompareTo(bestKey) < 0) (best, bestKey) = (seat.Participant, key);
         }
         return best;

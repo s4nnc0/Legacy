@@ -56,8 +56,12 @@ public sealed partial class PostgresGameRepository
     internal GuildResult DisbandGuild(FriendKey master, TimeSpan wait) =>
         WriteGuild(master, wait, (guilds, character, _, _) => GuildLedger.Disband(guilds, character.Id));
 
+    /// <summary>The other member's character is held with the actor's, in id order, until the commit.</summary>
+    internal GuildResult ChangeGuildMember(FriendKey actor, int target, GuildStep step, byte rank, TimeSpan wait) =>
+        WriteGuild(actor, wait, (guilds, character, _, _) => GuildLedger.Member(guilds, character.Id, target, step, rank), target);
+
     private GuildResult WriteGuild(FriendKey key, TimeSpan wait,
-        Func<IReadOnlyList<GuildRecord>, Character, bool, DateTimeOffset, GuildLedger.Change> decide)
+        Func<IReadOnlyList<GuildRecord>, Character, bool, DateTimeOffset, GuildLedger.Change> decide, int? other = null)
     {
         var result = Run((connection, transaction) =>
         {
@@ -69,6 +73,8 @@ public sealed partial class PostgresGameRepository
             if (!_guildTables)
                 using (var make = new NpgsqlCommand(GuildTables, connection, transaction))
                     make.ExecuteNonQuery();
+            if (other is { } target)
+                LockCharactersInOrder(connection, transaction, [key.CharacterId, target]);
             // Held until the commit, so a deletion of the character waits for the membership or the write sees it gone.
             if (LockCharacter(connection, transaction, key.AccountId, key.CharacterId, null, forUpdate: true) is null ||
                 ReadCharacter(connection, transaction, key.AccountId, key.CharacterId, forUpdate: false) is not { } character)

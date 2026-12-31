@@ -13,8 +13,8 @@ public sealed partial class ArenaMatch
 
     private readonly CrateTestingRule _crates = _crateRule;
 
-    public const int TestWeaponChests = 2;
-    public const int TestGearChests = 1;
+    public const int TestWeaponChests = 0;
+    public const int TestGearChests = 0;
     public const int TestCrateRoll = 5;
 
     private bool HideTestTreasures(List<byte> crates)
@@ -52,6 +52,6 @@ public sealed partial class ArenaMatch
         1 => [FullLifeKind],
         2 => [MeatKind],
         3 => [CampaignBattleRuntime.BunKind],
-        _ => [],
+        _ => [BootsKind],
     };
 }

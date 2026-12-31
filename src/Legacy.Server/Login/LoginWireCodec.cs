@@ -242,12 +242,13 @@ public sealed class LoginWireCodec
 
     private static byte[] BuildPrimaryRecord(Character character)
     {
+        StoredCharacters.Note(character);
         var writer = new NetworkPacketWriter();
         writer.WriteInt32(character.Id);
         writer.WriteInt32(character.Id);
-        writer.WriteFixedUtf8(character.Name, CharacterNameFieldLength);
+        writer.WriteFixedUtf8(CharacterNames.Wire(character.Name), CharacterNameFieldLength);
         writer.WriteByte(1);
-        writer.WriteInt16(character.Origin);
+        writer.WriteInt16(Game.SafeLook.Origin(character.Origin));
         writer.WriteInt16(1);
         writer.WriteByte(character.ServerId == 0 ? (byte)1 : character.ServerId);
         writer.WriteByte(0);
@@ -278,6 +279,7 @@ public sealed class LoginWireCodec
         record[158] = 1;
 
         const int appearance = 162;
+        character = Game.SafeLook.Of(character);
         record[appearance] = character.Gender;
         record[appearance + 1] = character.BodyType;
         BinaryPrimitives.WriteInt16BigEndian(record.AsSpan(appearance + 2), character.Face);

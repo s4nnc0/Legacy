@@ -626,6 +626,12 @@ public static class GamePushQueue
                         continue;
                     }
                 }
+                // A queued global shout must not follow a player into a private scene or battle.
+                if (!push.IsBody && TownChat.IsTownShoutPush(packets) && !ScenePresence.CanReceiveTownShout(connectionId))
+                {
+                    Interlocked.Increment(ref _stale);
+                    continue;
+                }
                 try
                 {
                     await send(packets).ConfigureAwait(false);

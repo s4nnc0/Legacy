@@ -45,6 +45,30 @@ public enum GuildOutcome
 
     /// <summary>The storage keeps no guilds.</summary>
     Unsupported,
+
+    /// <summary>The character's rank does not allow it (<see cref="GuildRules.May"/>).</summary>
+    NoRight,
+
+    /// <summary>
+    /// The other one is no member of the character's guild (any longer), is the character itself, or holds a rank it may not be done to.
+    /// </summary>
+    NotThatMember,
+}
+
+/// <summary>What a member may do to another member of its guild.</summary>
+public enum GuildStep
+{
+    /// <summary>0C15: the other gets the rank asked for.</summary>
+    Appoint,
+
+    /// <summary>0C16: the other, of a rank above Common, is a Common member.</summary>
+    Dismiss,
+
+    /// <summary>0C06: the other's membership ends.</summary>
+    Expel,
+
+    /// <summary>0C07: the other is the Master, the Master an Officer.</summary>
+    Delegate,
 }
 
 /// <summary>What a write did: its outcome.</summary>
@@ -153,6 +177,22 @@ internal static class GuildStore
         });
     }
 
+    /// <summary>
+    /// One member changes another of its guild (<see cref="GuildStep"/>; <paramref name="rank"/> is read for Appoint alone).
+    /// </summary>
+    public static GuildResult Change(IGameRepository repository, FriendKey actor, int target, GuildStep step, byte rank, TimeSpan wait)
+    {
+        Check(actor);
+        if (repository is not PersistenceGateway) Enter(nameof(Change));
+        return Written(repository switch
+        {
+            PersistenceGateway gateway => gateway.ChangeGuildMember(actor, target, step, rank, wait),
+            JsonGameRepository json => json.ChangeGuildMember(actor, target, step, rank, wait),
+            PostgresGameRepository postgres => postgres.ChangeGuildMember(actor, target, step, rank, wait),
+            _ => new GuildResult(GuildOutcome.Unsupported),
+        });
+    }
+
     /// <summary>Whether the character left a guild less than <paramref name="wait"/> ago; no storage is asked for a wait of zero.</summary>
     public static bool Waits(IGameRepository repository, FriendKey character, TimeSpan wait)
     {
@@ -227,6 +267,27 @@ internal static class GuildLedger
         return guild.Member(characterId)!.Rank != GuildRules.Master
             ? new Change(GuildOutcome.NotMaster)
             : new Change(GuildOutcome.Applied, guild);
+    }
+
+    public static Change Member(IReadOnlyList<GuildRecord> guilds, int actor, int target, GuildStep step, byte rank)
+    {
+        if (GuildOf(guilds, actor) is not { } guild)
+            return new Change(GuildOutcome.NotMember);
+        if (!GuildRules.May(guild.Member(actor)!.Rank, step, rank))
+            return new Change(GuildOutcome.NoRight);
+        if (target == actor || guild.Member(target) is not { } member || !GuildRules.MayBeDoneTo(member.Rank, step))
+            return new Change(GuildOutcome.NotThatMember);
+        byte? RankOf(GuildMember item) => step switch
+        {
+            GuildStep.Expel => item.CharacterId == target ? null : item.Rank,
+            GuildStep.Dismiss => item.CharacterId == target ? GuildRules.Common : item.Rank,
+            GuildStep.Delegate => item.CharacterId == target ? GuildRules.Master : item.CharacterId == actor ? GuildRules.Officer : item.Rank,
+            _ => item.CharacterId == target ? rank : item.Rank,
+        };
+        return new Change(GuildOutcome.Applied, guild, guild with
+        {
+            Members = [.. guild.Members.Where(item => RankOf(item) is not null).Select(item => item with { Rank = RankOf(item)!.Value })],
+        });
     }
 
     /// <summary>The members a change took out of the guild (every one of a guild that ended).</summary>

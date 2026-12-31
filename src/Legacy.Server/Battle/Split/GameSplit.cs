@@ -25,6 +25,8 @@ public static class GameSplit
             $"Battle process is handed to it without waiting); the storage is {repository?.GetType().Name ?? "none"}.");
         var settings = GameSplitSettings.Of(link);
         var split = new GameMatchLink(client, settings, connections, returns, gateway, (repository as PersistenceGateway)?.Journal);
+        // testing.battleTell live: the names a line out of a battle is looked up by (LinkTells.cs).
+        if (BattleTell.Live) LinkTells.UseRepository(repository);
         ArenaRoomRegistry.SeedGenerations(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         Use(split);
         ConsoleLog.Info($"Battle process (town): matches are placed in the Battle process on port {settings.PublicPort} while the " +

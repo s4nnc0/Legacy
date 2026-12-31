@@ -1,5 +1,6 @@
 using System.Text;
 using Legacy.Server.Domain;
+using Legacy.Server.Persistence;
 
 namespace Legacy.Server.Game;
 
@@ -30,8 +31,8 @@ public static class GuildRules
     public static readonly TimeSpan InviteDeadline = TimeSpan.FromSeconds(60);
 
     /// <summary>
-    /// The invitations, answers Yes, rosters, leaves and disbands of one connection within <see cref="RequestWindow"/>; one more is
-    /// refused.
+    /// The invitations, answers Yes, rosters, leaves, disbands and changes of a member of one connection within
+    /// <see cref="RequestWindow"/>; one more is refused.
     /// </summary>
     public const int RequestsPerWindow = 4;
 
@@ -52,6 +53,25 @@ public static class GuildRules
 
     /// <summary>Whether a rank may invite.</summary>
     public static bool MayInvite(byte rank) => rank is Master or Officer;
+
+    /// <summary>Whether a rank may appoint, dismiss and expel.</summary>
+    public static bool Commands(byte rank) => rank is Master or Deputy or Interim;
+
+    /// <summary>Whether a member of <paramref name="own"/> rank may take the step, whomever it is about.</summary>
+    public static bool May(byte own, GuildStep step, byte rank) => step switch
+    {
+        GuildStep.Delegate => own == Master,
+        GuildStep.Appoint => Commands(own) && (rank is Trial or Rookie or Common or Officer || rank == Deputy && own != Interim),
+        _ => Commands(own),
+    };
+
+    /// <summary>Whether the step may be done to a member of that rank: nobody changes the Master but by its own Delegate.</summary>
+    public static bool MayBeDoneTo(byte rank, GuildStep step) => step switch
+    {
+        GuildStep.Dismiss => rank is Officer or Deputy or Interim,
+        GuildStep.Expel => !Commands(rank),
+        _ => rank != Master,
+    };
 
     /// <summary>The place of a rank from the highest: 1, 4, 5, 2, 3, 6, 7, as the client's roster sorts them.</summary>
     public static int Place(byte rank) => rank switch
